@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Şube Yönetimi')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Şube Yönetimi')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="cf-card">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-building-add text-warning me-2"></i>Yeni Şube Ekle</h6></div>
+                        <div class="cf-card-body">
+                            <form th:action="@{/admin/subeler}" th:object="${branchForm}" method="post" data-cf-validate="true">
+                                <div class="mb-3">
+                                    <label class="form-label">Şube Adı <span class="req-star">*</span></label>
+                                    <input type="text" th:field="*{subeAdi}" class="form-control" required placeholder="Örn: Eskişehir Merkez Şube">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Bölge <span class="req-star">*</span></label>
+                                    <select th:field="*{bolgeId}" class="form-select" required>
+                                        <option value="">Bölge seçiniz...</option>
+                                        <option th:each="b : ${bolgeler}" th:value="${b.bolgeId}" th:text="${b.tamAd}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Telefon Numarası <span class="req-star">*</span></label>
+                                    <input type="tel" th:field="*{telefon}" class="form-control" required data-validate="phone" maxlength="15" placeholder="Örn: 532-123-4567">
+                                    <div class="cf-error-text">Lütfen telefon numaranızı 532-123-4567 formatında giriniz.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Açık Adres <span class="req-star">*</span></label>
+                                    <textarea th:field="*{adres}" class="form-control" rows="2" required placeholder="Örn: İstasyon Caddesi No:24 Tepebaşı/Eskişehir"></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-cf-primary w-100">Şubeyi Kaydet</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="cf-card">
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Şube Adı</th><th>İl / İlçe</th><th>Telefon</th><th>Performans</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+                                <tbody>
+                                <tr th:each="s : ${subeler}">
+                                    <td>
+                                        <div class="fw-bold" th:text="${s.subeAdi}"></div>
+                                        <div class="small text-muted" th:text="${s.adres}"></div>
+                                    </td>
+                                    <td class="small" th:text="${s.il + ' / ' + s.ilce}"></td>
+                                    <td class="small" th:text="${s.telefon}"></td>
+                                    <td class="fw-bold text-warning" th:text="${s.performansPuani + ' / 100'}"></td>
+                                    <td><span class="cf-badge" th:classappend="${s.aktif ? 'cf-badge-success' : 'cf-badge-neutral'}" th:text="${s.aktif ? 'Aktif' : 'Pasif'}"></span></td>
+                                    <td class="text-end">
+                                        <form th:action="@{/admin/subeler/{id}/sil(id=${s.subeId})}" method="post"
+                                              onsubmit="return confirm('Bu şubeyi silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

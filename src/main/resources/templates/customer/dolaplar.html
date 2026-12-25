@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Akıllı Kargo Dolapları')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: customerSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Akıllı Kargo Dolapları')}"></header>
+        <main class="cf-content">
+            <!-- Müşterinin Dolap Teslimatları -->
+            <div class="cf-card mb-4" th:if="${!teslimatlarim.isEmpty()}">
+                <div class="cf-card-header">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-key-fill text-warning me-2"></i>Dolap Teslimatlarım</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Takip No</th><th>Dolap</th><th>Göz</th><th>Durum</th><th>PIN Geçerlilik</th><th class="text-end">İşlem</th></tr></thead>
+                        <tbody>
+                        <tr th:each="t : ${teslimatlarim}">
+                            <td class="fw-bold" th:text="${t.takipNo}"></td>
+                            <td th:text="${t.dolapAdi}"></td>
+                            <td th:text="${(t.gozKodu ?: '-') + ' (' + @statusUtil.label(t.gozBoyutu) + ')'}"></td>
+                            <td><span class="cf-badge" th:classappend="${@statusUtil.badgeClass(t.durum)}" th:text="${@statusUtil.label(t.durum)}"></span></td>
+                            <td class="small" th:text="${#temporals.format(t.pinSonKullanma, 'dd.MM.yyyy HH:mm')}"></td>
+                            <td class="text-end">
+                                <a th:href="@{/musteri/gonderi/{id}(id=${t.gonderiId})}" class="btn btn-sm btn-cf-primary">PIN ile Teslim Al</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Dolap Seçici & İnteraktif Görsel Kabin -->
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="cf-card p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-warning me-2"></i>Canlı Kargo Dolabı Kabini</h6>
+                            <form method="get" th:action="@{/musteri/dolaplar}" class="d-flex gap-2">
+                                <select name="dolapId" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    <option th:each="d : ${dolaplar}" th:value="${d.dolapId}" th:selected="${d.dolapId == seciliDolapId}"
+                                            th:text="${d.dolapAdi + ' (' + d.il + '/' + d.ilce + ')'}"></option>
+                                </select>
+                            </form>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 small mb-3">
+                            <span><span class="badge bg-success">&nbsp;</span> Boş</span>
+                            <span><span class="badge bg-danger">&nbsp;</span> Dolu</span>
+                            <span><span class="badge bg-warning text-dark">&nbsp;</span> Rezerve</span>
+                            <span><span class="badge bg-secondary">&nbsp;</span> Bakımda</span>
+                        </div>
+
+                        <div class="cf-locker-cabinet">
+                            <div class="cf-locker-grid">
+                                <div th:each="gz : ${gozler}"
+                                     class="cf-locker-door"
+                                     th:classappend="'size-' + ${gz.gozBoyutu} + ' status-' + ${gz.durum}"
+                                     th:attr="data-kod=${gz.gozKodu},data-boyut=${gz.gozBoyutu},data-durum=${gz.durum},data-takip=${gz.aktifTakipNo},data-alici=${gz.aliciAd}"
+                                     onclick="cfInspectLockerDoor(this)">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold small" th:text="${gz.gozKodu}">K-01</span>
+                                        <i class="bi" th:classappend="${gz.durum == 'BOS' ? 'bi-unlock' : 'bi-lock-fill'}"></i>
+                                    </div>
+                                    <div class="small opacity-75" th:text="${@statusUtil.label(gz.gozBoyutu)}"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="cf-card p-4 mb-3" id="lockerDetailPanel">
+                        <div class="text-center text-muted py-4 small">
+                            <i class="bi bi-hand-index-thumb fs-2 d-block mb-2 text-warning"></i>
+                            Detaylarını görmek için sol taraftaki dolap gözlerinden birine tıklayın.
+                        </div>
+                    </div>
+                    <div class="cf-card p-4">
+                        <h6 class="fw-bold mb-3 small text-uppercase text-muted">Göz Kapasitesi</h6>
+                        <div th:each="c : ${kapasiteler}" class="mb-3">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <strong th:text="${@statusUtil.label(c.gozBoyutu)}"></strong>
+                                <span th:text="${c.bosGoz + ' boş / ' + c.toplamGoz + ' toplam'}"></span>
+                            </div>
+                            <div class="progress" style="height:8px;">
+                                <div class="progress-bar bg-warning" th:style="'width:' + ${c.dolulukYuzdesi} + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/locker.js}"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Derleme çıktıları
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDE dosyaları
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.settings/
+.classpath
+.project
+
+# Yerel ortam ayarları ve hassas yapılandırmalar
+application-local.properties
+.env
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Teslimat Yönetimi')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: courierSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Teslimat Detayı & Güncelleme')}"></header>
+        <main class="cf-content">
+            <div class="cf-card p-4 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 border-bottom mb-3">
+                    <div>
+                        <div class="small text-muted">Takip No</div>
+                        <h4 class="fw-bold mb-0" th:text="${gonderi.takipNo}"></h4>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span th:if="${gonderi.gecikmisMi}" class="cf-badge cf-badge-danger"><i class="bi bi-alarm-fill"></i> Süre Aşımı</span>
+                        <span class="cf-badge fs-6 px-3 py-2" th:classappend="${@statusUtil.badgeClass(gonderi.durum)}"
+                              th:text="${@statusUtil.label(gonderi.durum)}"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 small mb-4">
+                    <div class="col-md-4"><span class="text-muted d-block">Alıcı</span><strong th:text="${gonderi.aliciAd + ' · ' + gonderi.aliciTelefon}"></strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Rota</span><strong th:text="${gonderi.cikisSubeAdi + ' → ' + gonderi.varisSubeAdi}"></strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Teslimat Noktası</span><strong th:text="${gonderi.aliciTamAdres ?: (gonderi.dolapAdi ?: gonderi.varisSubeAdi)}"></strong></div>
+                </div>
+
+                <!-- Durum Güncelleme Aksiyonları -->
+                <div class="p-3 rounded-3 bg-light border" th:if="${gonderi.durum != 'TESLIM_EDILDI' and gonderi.durum != 'IPTAL' and gonderi.durum != 'IADE'}">
+                    <div class="mb-3">
+                        <label for="durumAciklamaInput" class="form-label small">Teslimat / Operasyon Notu <span class="opt-tag">(İsteğe bağlı)</span></label>
+                        <input type="text" id="durumAciklamaInput" class="form-control"
+                               placeholder="Örn: Paket alıcıya kimlik kontrolü ile teslim edildi veya hasar tespit edildi.">
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <!-- YOLDA -> DAGITIMDA Animasyonlu Buton -->
+                        <button th:if="${gonderi.durum == 'YOLDA'}" id="btnDispatchAnimated" type="button" class="btn btn-cf-primary"
+                                th:attr="onclick=|cfTriggerDispatch(${gonderi.gonderiId}, '${gonderi.cikisSubeAdi}', '${gonderi.varisSubeAdi}', '${gonderi.takipNo}')|">
+                            <i class="bi bi-bicycle me-2"></i>Dağıtıma Çıkar
+                        </button>
+
+                        <!-- Dolaba Yerleştir -->
+                        <form th:if="${gonderi.durum == 'DAGITIMDA' and dolapTeslim != null and dolapTeslim.durum == 'REZERVE'}"
+                              th:action="@{/kurye/gonderi/{id}/dolaba-yerlestir(id=${gonderi.gonderiId})}" method="post" class="m-0">
+                            <button type="submit" class="btn btn-cf-primary">
+                                <i class="bi bi-grid-3x3-gap-fill me-1"></i>Paketi Dolaba Yerleştir (<span th:text="${dolapTeslim.gozKodu}"></span>)
+                            </button>
+                        </form>
+
+                        <!-- Diğer geçerli durum butonları -->
+                        <form th:each="nextStatus : ${@statusUtil.allowedNextStatuses(gonderi.durum)}"
+                              th:if="${nextStatus != 'DAGITIMDA' and nextStatus != 'IPTAL'}"
+                              th:action="@{/kurye/gonderi/{id}/durum(id=${gonderi.gonderiId})}" method="post" class="m-0"
+                              onsubmit="this.querySelector('input[name=aciklama]').value = document.getElementById('durumAciklamaInput')?.value || '';">
+                            <input type="hidden" name="yeniDurum" th:value="${nextStatus}">
+                            <input type="hidden" name="aciklama" value="">
+                            <button type="submit" class="btn"
+                                    th:classappend="${nextStatus == 'TESLIM_EDILDI' ? 'btn-success' : (nextStatus == 'HASARLI' ? 'btn-danger' : (nextStatus == 'IADE' ? 'btn-warning' : 'btn-cf-navy'))}"
+                                    th:text="${@statusUtil.label(nextStatus) + ' Olarak İşaretle'}"></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cf-card">
+                <div class="cf-card-header"><h6 class="fw-bold mb-0">Hareket Geçmişi</h6></div>
+                <div class="cf-card-body">
+                    <div th:each="h : ${hareketler}" class="pb-3 mb-3 border-bottom d-flex justify-content-between">
+                        <div>
+                            <span class="cf-badge me-2" th:classappend="${@statusUtil.badgeClass(h.yeniDurum)}" th:text="${@statusUtil.label(h.yeniDurum)}"></span>
+                            <span class="small fw-medium" th:text="${h.aciklama}"></span>
+                        </div>
+                        <small class="text-muted" th:text="${#temporals.format(h.islemZamani, 'dd.MM.yyyy HH:mm')}"></small>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: dispatchModal}"></div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/dispatch-anim.js}"></script>
+</body>
+</html>

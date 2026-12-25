@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bölge Yönetimi')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Dağıtım Bölgeleri')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="cf-card">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-map-fill text-warning me-2"></i>Yeni Bölge Ekle</h6></div>
+                        <div class="cf-card-body">
+                            <form th:action="@{/admin/bolgeler}" method="post" data-cf-validate="true">
+                                <div class="mb-3">
+                                    <label class="form-label">İl <span class="req-star">*</span></label>
+                                    <input type="text" name="il" class="form-control" required placeholder="Örn: Ankara">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">İlçe <span class="req-star">*</span></label>
+                                    <input type="text" name="ilce" class="form-control" required placeholder="Örn: Çankaya">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Bölge Adı <span class="req-star">*</span></label>
+                                    <input type="text" name="bolgeAdi" class="form-control" required placeholder="Örn: Ankara Çankaya Doğu">
+                                </div>
+                                <button type="submit" class="btn btn-cf-primary w-100">Bölgeyi Kaydet</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="cf-card">
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Bölge Adı</th><th>İl</th><th>İlçe</th><th class="text-end">İşlem</th></tr></thead>
+                                <tbody>
+                                <tr th:each="b : ${bolgeler}">
+                                    <td class="fw-bold" th:text="${b.bolgeAdi}"></td>
+                                    <td th:text="${b.il}"></td>
+                                    <td th:text="${b.ilce}"></td>
+                                    <td class="text-end">
+                                        <form th:action="@{/admin/bolgeler/{id}/sil(id=${b.bolgeId})}" method="post" onsubmit="return confirm('Bölgeyi silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

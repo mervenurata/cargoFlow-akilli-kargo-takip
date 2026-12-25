@@ -1,0 +1,15 @@
+package com.cargoflow.validation;
+
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+public class NoDigitsValidator implements ConstraintValidator<NoDigits, String> {
+
+    @Override
+    public boolean isValid(String value, ConstraintValidatorContext context) {
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+        return !value.matches(".*\\d.*");
+    }
+}

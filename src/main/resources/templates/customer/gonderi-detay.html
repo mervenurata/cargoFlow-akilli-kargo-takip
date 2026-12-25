@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gönderi Detayı')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: customerSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Gönderi Detayı')}"></header>
+        <main class="cf-content">
+            <!-- Yeni Gönderi Başarı & Tek Seferlik Dolap PIN Banner'ı -->
+            <div th:if="${yeniOlusturuldu}" class="alert alert-success rounded-4 p-4 mb-4 d-flex align-items-center gap-3 cf-check-pop">
+                <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                <div>
+                    <h5 class="fw-bold mb-1">Gönderiniz Başarıyla Oluşturuldu!</h5>
+                    <div class="small">Takip numaranız <strong th:text="${gonderi.takipNo}"></strong> sisteme kaydedildi ve faturanız düzenlendi.</div>
+                </div>
+            </div>
+
+            <div th:if="${yeniDolapPin != null}" class="alert alert-warning rounded-4 p-4 mb-4 border-2 border-warning">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div>
+                        <h6 class="fw-bold mb-1"><i class="bi bi-key-fill me-2"></i>Tek Kullanımlık Kargo Dolabı Teslim Alma PIN Kodunuz</h6>
+                        <p class="small mb-0">Güvenliğiniz için bu PIN kodu yalnızca şimdi görüntülenir. Paket dolaba yerleştirildiğinde bu kod ile kapağı açabilirsiniz.</p>
+                    </div>
+                    <div class="px-4 py-2 rounded-3 bg-dark text-warning fw-bold fs-3 font-monospace" th:text="${yeniDolapPin}">000000</div>
+                </div>
+            </div>
+
+            <!-- Başlık & Hızlı Aksiyonlar -->
+            <div class="cf-card p-4 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 border-bottom mb-4">
+                    <div>
+                        <div class="small text-muted">Takip Numarası</div>
+                        <h3 class="fw-bold mb-0" th:text="${gonderi.takipNo}">CF-...</h3>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="cf-badge fs-6 px-3 py-2" th:classappend="${@statusUtil.badgeClass(gonderi.durum)}"
+                              th:text="${@statusUtil.label(gonderi.durum)}"></span>
+                        <a th:href="@{/musteri/fatura/{id}(id=${gonderi.gonderiId})}" class="btn btn-sm btn-cf-navy">
+                            <i class="bi bi-receipt me-1"></i>Faturayı Görüntüle
+                        </a>
+                        <button th:if="${gonderi.durum == 'TESLIM_EDILDI' and degerlendirme == null and gonderi.kuryeId != null}"
+                                type="button" class="btn btn-sm btn-cf-primary" data-bs-toggle="modal" data-bs-target="#evaluateCourierModal">
+                            <i class="bi bi-star-fill me-1"></i>Kuryeyi Değerlendir
+                        </button>
+                        <form th:if="${gonderi.durum == 'HAZIRLANDI'}"
+                              th:action="@{/musteri/gonderi/{id}/iptal(id=${gonderi.gonderiId})}" method="post"
+                              onsubmit="return confirm('Bu gönderiyi iptal etmek istediğinize emin misiniz?');" class="m-0">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-x-circle me-1"></i>Gönderiyi İptal Et
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 5 Aşamalı Animasyonlu İkon Zaman Çizelgesi -->
+                <div th:with="step=${@statusUtil.stepIndex(gonderi.durum)}" class="cf-timeline-steps">
+                    <div class="cf-step-item" th:classappend="${step > 1 ? 'done' : (step == 1 ? 'current' : '')}">
+                        <div class="cf-step-circle"><i class="bi bi-box-seam-fill"></i></div>
+                        <div class="fw-bold small">Hazırlandı</div>
+                    </div>
+                    <div class="cf-step-item" th:classappend="${step > 2 ? 'done' : (step == 2 ? 'current' : '')}">
+                        <div class="cf-step-circle"><i class="bi bi-building-fill"></i></div>
+                        <div class="fw-bold small">Şubede</div>
+                    </div>
+                    <div class="cf-step-item" th:classappend="${step > 3 ? 'done' : (step == 3 ? 'current' : '')}">
+                        <div class="cf-step-circle"><i class="bi bi-truck"></i></div>
+                        <div class="fw-bold small">Yolda</div>
+                    </div>
+                    <div class="cf-step-item" th:classappend="${step > 4 ? 'done' : (step == 4 ? 'current' : '')}">
+                        <div class="cf-step-circle"><i class="bi bi-bicycle"></i></div>
+                        <div class="fw-bold small">Dağıtımda</div>
+                    </div>
+                    <div class="cf-step-item" th:classappend="${step == 5 ? 'done cf-check-pop' : ''}">
+                        <div class="cf-step-circle"><i class="bi bi-check-lg"></i></div>
+                        <div class="fw-bold small">Teslim Edildi</div>
+                    </div>
+                </div>
+
+                <div th:if="${gonderi.atamaAciklama != null}" class="alert alert-light border small mb-0">
+                    <i class="bi bi-person-check-fill text-success me-2"></i>
+                    <strong>Kurye Atama Bilgisi:</strong> <span th:text="${gonderi.atamaAciklama}"></span>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Sol: Paket, Rota, Dolap PIN, Değerlendirme -->
+                <div class="col-lg-7">
+                    <!-- Akıllı Kargo Dolabı Teslim Alma Kartı -->
+                    <div th:if="${dolapTeslim != null}" class="cf-card mb-4">
+                        <div class="cf-card-header">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-warning me-2"></i>Akıllı Kargo Dolabı Teslimatı</h6>
+                            <span class="cf-badge" th:classappend="${@statusUtil.badgeClass(dolapTeslim.durum)}"
+                                  th:text="${@statusUtil.label(dolapTeslim.durum)}"></span>
+                        </div>
+                        <div class="cf-card-body">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-5 text-center">
+                                    <div id="pinDoorVisual" class="cf-locker-door mx-auto" style="max-width:170px;"
+                                         th:classappend="'size-' + ${dolapTeslim.gozBoyutu} + ' ' + (${dolapTeslim.alindiMi} ? 'status-BOS' : (${dolapTeslim.durum == 'YERLESTIRILDI'} ? 'status-DOLU' : 'status-REZERVE'))">
+                                        <div class="d-flex justify-content-between small fw-bold">
+                                            <span th:text="${dolapTeslim.gozKodu ?: 'Göz'}">K-01</span>
+                                            <i class="bi" th:classappend="${dolapTeslim.alindiMi ? 'bi-unlock-fill' : 'bi-lock-fill'}"></i>
+                                        </div>
+                                        <div class="small opacity-75" th:text="${@statusUtil.label(dolapTeslim.gozBoyutu)}"></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-7">
+                                    <div class="fw-bold mb-1" th:text="${dolapTeslim.dolapAdi}"></div>
+                                    <div class="small text-muted mb-2" th:text="${dolapTeslim.konumAciklama}"></div>
+                                    <div class="small mb-3">
+                                        PIN Son Geçerlilik:
+                                        <strong th:text="${#temporals.format(dolapTeslim.pinSonKullanma, 'dd.MM.yyyy HH:mm')}"></strong>
+                                    </div>
+
+                                    <div th:if="${dolapTeslim.durum == 'YERLESTIRILDI' and !dolapTeslim.alindiMi}">
+                                        <label for="dolapPinInput" class="form-label small">6 Haneli Teslim Alma PIN Kodu</label>
+                                        <div class="input-group">
+                                            <input type="text" id="dolapPinInput" class="form-control font-monospace text-center fw-bold"
+                                                   maxlength="6" placeholder="Örn: 482915">
+                                            <button type="button" id="btnPinCollect" class="btn btn-cf-primary"
+                                                    th:onclick="'cfCollectWithPin(' + ${gonderi.gonderiId} + ')'">
+                                                <i class="bi bi-unlock-fill me-1"></i>Kapağı Aç ve Teslim Al
+                                            </button>
+                                        </div>
+                                        <div id="dolapPinFeedback"></div>
+                                    </div>
+
+                                    <form th:if="${!dolapTeslim.alindiMi and dolapTeslim.durum != 'IPTAL' and dolapTeslim.durum != 'IADE_BOSALTILDI'}"
+                                          th:action="@{/musteri/gonderi/{id}/pin-yenile(id=${gonderi.gonderiId})}" method="post" class="mt-3">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-arrow-clockwise me-1"></i>Yeni PIN Kodu Üret
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Değerlendirme Sonucu Kartı -->
+                    <div th:if="${degerlendirme != null}" class="cf-card mb-4"
+                         th:classappend="${degerlendirmeBasarili} ? 'cf-check-pop border-success' : ''">
+                        <div class="cf-card-header">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Kurye Değerlendirmeniz</h6>
+                            <span class="cf-badge cf-badge-success" th:text="${degerlendirme.puan + ' / 5 Yıldız'}"></span>
+                        </div>
+                        <div class="cf-card-body small">
+                            <div class="row g-2 mb-2">
+                                <div class="col-4">Teslimat Hızı: <strong th:text="${degerlendirme.hizPuani + '/5'}"></strong></div>
+                                <div class="col-4">Paket Durumu: <strong th:text="${degerlendirme.paketDurumPuani + '/5'}"></strong></div>
+                                <div class="col-4">İletişim: <strong th:text="${degerlendirme.iletisimPuani + '/5'}"></strong></div>
+                            </div>
+                            <p class="mb-0 text-muted" th:if="${degerlendirme.yorum != null}" th:text="${degerlendirme.yorum}"></p>
+                        </div>
+                    </div>
+
+                    <!-- Sigorta & Tazminat Durumu -->
+                    <div th:if="${sigorta != null}" class="cf-card mb-4">
+                        <div class="cf-card-header">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-shield-check text-success me-2"></i>Kargo Sigortası ve Tazminat</h6>
+                            <span th:if="${tazminat != null}" class="cf-badge" th:classappend="${@statusUtil.badgeClass(tazminat.durum)}"
+                                  th:text="'Tazminat: ' + ${@statusUtil.label(tazminat.durum)}"></span>
+                        </div>
+                        <div class="cf-card-body small">
+                            <div class="d-flex justify-content-between py-1">
+                                <span class="text-muted">Beyan Edilen Değer</span>
+                                <strong th:text="${#numbers.formatDecimal(sigorta.beyanEdilenDeger, 1, 'POINT', 2, 'COMMA') + ' TL'}"></strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-1">
+                                <span class="text-muted">Sigorta Bedeli</span>
+                                <strong th:text="${#numbers.formatDecimal(sigorta.sigortaBedeli, 1, 'POINT', 2, 'COMMA') + ' TL'}"></strong>
+                            </div>
+                            <div th:if="${tazminat != null}" class="mt-2 pt-2 border-top">
+                                <div class="fw-semibold">Tazminat Talebi (#<span th:text="${tazminat.talepId}"></span>)</div>
+                                <div class="text-muted" th:text="${tazminat.aciklama}"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gönderi & Paket Bilgileri -->
+                    <div class="cf-card">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0">Gönderi ve Paket Detayları</h6></div>
+                        <div class="cf-card-body small">
+                            <div class="row g-3">
+                                <div class="col-md-6"><span class="text-muted d-block">Alıcı</span><strong th:text="${gonderi.aliciAd}"></strong></div>
+                                <div class="col-md-6"><span class="text-muted d-block">Alıcı Telefon</span><strong th:text="${gonderi.aliciTelefon}"></strong></div>
+                                <div class="col-md-6"><span class="text-muted d-block">Çıkış → Varış</span><strong th:text="${gonderi.cikisSubeAdi + ' → ' + gonderi.varisSubeAdi}"></strong></div>
+                                <div class="col-md-6"><span class="text-muted d-block">Kurye</span><strong th:text="${gonderi.kuryeAdSoyad}"></strong></div>
+                                <div class="col-md-6"><span class="text-muted d-block">Ölçüler (En×Boy×Yük)</span><strong th:text="${gonderi.enCm + ' × ' + gonderi.boyCm + ' × ' + gonderi.yukseklikCm + ' cm'}"></strong></div>
+                                <div class="col-md-6"><span class="text-muted d-block">Desi / Gerçek Ağırlık</span><strong th:text="${gonderi.desi + ' Desi / ' + gonderi.gercekAgirlikKg + ' kg'}"></strong></div>
+                                <div class="col-12"><span class="text-muted d-block">İçerik</span><strong th:text="${gonderi.icerikAciklama}"></strong></div>
+                                <div class="col-12" th:if="${gonderi.aliciTamAdres != null}"><span class="text-muted d-block">Teslimat Adresi</span><strong th:text="${gonderi.aliciTamAdres}"></strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ: Hareket Geçmişi -->
+                <div class="col-lg-5">
+                    <div class="cf-card">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-warning me-2"></i>Kargo Hareketleri</h6></div>
+                        <div class="cf-card-body">
+                            <div th:each="h : ${hareketler}" class="pb-3 mb-3 border-bottom">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="cf-badge" th:classappend="${@statusUtil.badgeClass(h.yeniDurum)}"
+                                          th:text="${@statusUtil.label(h.yeniDurum)}"></span>
+                                    <small class="text-muted" th:text="${#temporals.format(h.islemZamani, 'dd.MM.yyyy HH:mm')}"></small>
+                                </div>
+                                <div class="small fw-medium" th:text="${h.aciklama}"></div>
+                                <div class="small text-muted" th:if="${h.subeAdi != null}">
+                                    <i class="bi bi-geo-alt me-1"></i><span th:text="${h.subeAdi}"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- TESLİMAT SONRASI KURYE DEĞERLENDİRME MODALI (Bölüm 29) -->
+<div class="modal fade" id="evaluateCourierModal" tabindex="-1" aria-hidden="true"
+     th:if="${gonderi.durum == 'TESLIM_EDILDI' and degerlendirme == null and gonderi.kuryeId != null}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0" style="border-radius:18px;">
+            <form th:action="@{/musteri/gonderi/{id}/degerlendir(id=${gonderi.gonderiId})}" th:object="${evalForm}" method="post">
+                <div class="modal-header border-0 text-white" style="background:var(--cf-navy);border-radius:18px 18px 0 0;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-warning text-dark fw-bold d-flex align-items-center justify-content-center"
+                             style="width:44px;height:44px;font-size:1.1rem;">
+                            <i class="bi bi-person-badge-fill"></i>
+                        </div>
+                        <div>
+                            <h6 class="modal-title fw-bold mb-0">Kuryeyi Değerlendir</h6>
+                            <small class="text-white-50" th:text="${gonderi.kuryeAdSoyad}">Kurye</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="text-center mb-4">
+                        <div class="small fw-bold mb-2">Genel Memnuniyet Puanınız <span class="req-star">*</span></div>
+                        <input type="hidden" id="evalPuan" th:field="*{puan}" value="5">
+                        <div class="cf-star-group" data-target="evalPuan">
+                            <button type="button" class="cf-star-btn active" data-val="1"><i class="bi bi-star-fill"></i></button>
+                            <button type="button" class="cf-star-btn active" data-val="2"><i class="bi bi-star-fill"></i></button>
+                            <button type="button" class="cf-star-btn active" data-val="3"><i class="bi bi-star-fill"></i></button>
+                            <button type="button" class="cf-star-btn active" data-val="4"><i class="bi bi-star-fill"></i></button>
+                            <button type="button" class="cf-star-btn active" data-val="5"><i class="bi bi-star-fill"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3 small">
+                        <div class="col-4 text-center">
+                            <label class="form-label d-block">Teslimat Hızı</label>
+                            <select th:field="*{hizPuani}" class="form-select form-select-sm text-center">
+                                <option value="5">5 - Çok Hızlı</option>
+                                <option value="4">4 - Hızlı</option>
+                                <option value="3">3 - Normal</option>
+                                <option value="2">2 - Yavaş</option>
+                                <option value="1">1 - Çok Yavaş</option>
+                            </select>
+                        </div>
+                        <div class="col-4 text-center">
+                            <label class="form-label d-block">Paket Durumu</label>
+                            <select th:field="*{paketDurumPuani}" class="form-select form-select-sm text-center">
+                                <option value="5">5 - Kusursuz</option>
+                                <option value="4">4 - İyi</option>
+                                <option value="3">3 - Orta</option>
+                                <option value="2">2 - Zayıf</option>
+                                <option value="1">1 - Hasarlı</option>
+                            </select>
+                        </div>
+                        <div class="col-4 text-center">
+                            <label class="form-label d-block">Kurye İletişimi</label>
+                            <select th:field="*{iletisimPuani}" class="form-select form-select-sm text-center">
+                                <option value="5">5 - Çok Nazik</option>
+                                <option value="4">4 - İyi</option>
+                                <option value="3">3 - Normal</option>
+                                <option value="2">2 - Zayıf</option>
+                                <option value="1">1 - Kötü</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="evalYorum" class="form-label">Yorumunuz <span class="opt-tag">(İsteğe bağlı)</span></label>
+                        <textarea id="evalYorum" th:field="*{yorum}" class="form-control" rows="3"
+                                  placeholder="Örn: Kurye çok hızlı ve özenli teslimat yaptı, teşekkür ederim."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-cf-primary"><i class="bi bi-send-fill me-1"></i>Değerlendirmeyi Gönder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/locker.js}"></script>
+<script>
+document.querySelectorAll('.cf-star-group').forEach(group => {
+    const input = document.getElementById(group.dataset.target);
+    const btns = group.querySelectorAll('.cf-star-btn');
+    btns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = parseInt(btn.dataset.val, 10);
+            if (input) input.value = val;
+            btns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.val, 10) <= val));
+        });
+    });
+});
+</script>
+</body>
+</html>

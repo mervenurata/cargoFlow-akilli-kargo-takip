@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('İndirim Kuponlarım')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: customerSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('İndirim Kuponlarım')}"></header>
+        <main class="cf-content">
+            <h6 class="fw-bold mb-3"><i class="bi bi-ticket-perforated-fill text-warning me-2"></i>Kullanılabilir Kuponlarınız</h6>
+            <div th:if="${aktifKuponlar.isEmpty()}" class="cf-card p-4 text-center text-muted mb-4">
+                Şu anda kullanılabilir kuponunuz bulunmamaktadır.
+            </div>
+            <div class="row g-3 mb-4" th:if="${!aktifKuponlar.isEmpty()}">
+                <div class="col-md-6" th:each="k : ${aktifKuponlar}">
+                    <div class="cf-coupon-card h-100">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-dark font-monospace fs-6" th:text="${k.kod}"></span>
+                                <span class="cf-badge cf-badge-orange"
+                                      th:text="'%' + ${#numbers.formatDecimal(k.indirimOrani, 1, 0)} + ' İndirim'"></span>
+                            </div>
+                            <div class="small fw-medium mb-1" th:text="${k.olusturmaNedeni}"></div>
+                            <div class="text-muted small">Son Kullanım: <strong th:text="${#temporals.format(k.sonKullanma, 'dd.MM.yyyy')}"></strong></div>
+                        </div>
+                        <a th:href="@{/musteri/gonderi-olustur}" class="btn btn-sm btn-cf-primary text-nowrap">Gönderide Kullan</a>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="fw-bold mb-3"><i class="bi bi-archive text-muted me-2"></i>Kullanılmış veya Süresi Dolmuş Kuponlar</h6>
+            <div class="cf-card">
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead>
+                        <tr><th>Kod</th><th>İndirim</th><th>Neden</th><th>Son Kullanım</th><th>Durum</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="k : ${gecmisKuponlar}">
+                            <td class="font-monospace fw-bold" th:text="${k.kod}"></td>
+                            <td th:text="'%' + ${#numbers.formatDecimal(k.indirimOrani, 1, 0)}"></td>
+                            <td class="small" th:text="${k.olusturmaNedeni}"></td>
+                            <td class="small" th:text="${#temporals.format(k.sonKullanma, 'dd.MM.yyyy')}"></td>
+                            <td>
+                                <span th:if="${k.kullanildiMi}" class="cf-badge cf-badge-success">Kullanıldı</span>
+                                <span th:if="${!k.kullanildiMi and k.suresiDoldu}" class="cf-badge cf-badge-neutral">Süresi Doldu</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${gecmisKuponlar.isEmpty()}">
+                            <td colspan="5" class="text-center py-4 text-muted">Geçmiş kupon kaydınız bulunmamaktadır.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Adres Defterim')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: customerSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Adres Defterim')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="cf-card">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-plus-circle text-warning me-2"></i>Yeni Adres Ekle</h6></div>
+                        <div class="cf-card-body">
+                            <form th:action="@{/musteri/adresler}" th:object="${addressForm}" method="post" data-cf-validate="true">
+                                <div class="mb-3">
+                                    <label class="form-label">Adres Başlığı <span class="req-star">*</span></label>
+                                    <input type="text" th:field="*{baslik}" class="form-control" required placeholder="Örn: Ev Adresi, Ofis">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">İl / İlçe / Bölge <span class="req-star">*</span></label>
+                                    <select th:field="*{bolgeId}" class="form-select" required>
+                                        <option value="">Bölge seçiniz...</option>
+                                        <option th:each="b : ${bolgeler}" th:value="${b.bolgeId}" th:text="${b.tamAd}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Mahalle <span class="req-star">*</span></label>
+                                    <input type="text" th:field="*{mahalle}" class="form-control" required placeholder="Örn: Bahçelievler Mahallesi">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Açık Adres <span class="req-star">*</span></label>
+                                    <textarea th:field="*{acikAdres}" class="form-control" rows="2" required placeholder="Örn: 7. Cadde, No: 15, Daire: 4"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Posta Kodu <span class="req-star">*</span></label>
+                                    <input type="text" th:field="*{postaKodu}" class="form-control" required data-validate="postal" maxlength="5" placeholder="Örn: 06490">
+                                    <div class="cf-error-text">Posta kodu 5 rakamdan oluşmalıdır (Örn: 06490).</div>
+                                </div>
+                                <button type="submit" class="btn btn-cf-primary w-100">Adresi Kaydet</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="row g-3">
+                        <div class="col-md-6" th:each="a : ${adresler}">
+                            <div class="cf-card p-3 h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-bold" th:text="${a.baslik}"></span>
+                                        <span class="cf-badge cf-badge-info" th:text="${a.il + '/' + a.ilce}"></span>
+                                    </div>
+                                    <p class="small text-muted mb-3" th:text="${a.tamAdres}"></p>
+                                </div>
+                                <form th:action="@{/musteri/adresler/{id}/sil(id=${a.adresId})}" method="post"
+                                      onsubmit="return confirm('Bu adresi silmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Sil</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="col-12" th:if="${adresler.isEmpty()}">
+                            <div class="cf-card p-5 text-center text-muted">Kayıtlı adresiniz bulunmamaktadır.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
