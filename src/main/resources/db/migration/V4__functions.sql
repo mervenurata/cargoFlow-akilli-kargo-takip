@@ -169,29 +169,7 @@ BEGIN
 END;
 $$;
 
--- 7. fn_sigorta_bedeli: Beyan edilen paket değerine göre kargo sigorta primini hesaplar.
--- Kural: 1.000 TL ve üzerindeki değerli gönderilerde %2 oranında sigorta bedeli hesaplanır.
--- 1.000 TL altındaki gönderilerde sigorta zorunlu değildir ve bedel 0 TL döner.
-CREATE OR REPLACE FUNCTION fn_sigorta_bedeli(
-    p_beyan_edilen_deger NUMERIC
-) RETURNS NUMERIC(10,2)
-LANGUAGE plpgsql
-IMMUTABLE
-AS $$
-BEGIN
-    IF p_beyan_edilen_deger IS NULL OR p_beyan_edilen_deger < 0 THEN
-        RAISE EXCEPTION 'GECERSIZ_DEGER: Beyan edilen paket değeri negatif olamaz.';
-    END IF;
-
-    IF p_beyan_edilen_deger < 1000.00 THEN
-        RETURN 0.00;
-    END IF;
-
-    RETURN ROUND(p_beyan_edilen_deger * 0.02, 2);
-END;
-$$;
-
--- 8. Yardımcı Fonksiyon: fn_sube_mesafe_getir (İki şube arasındaki mesafeyi çift yönlü sorgular)
+-- 7. Yardımcı Fonksiyon: fn_sube_mesafe_getir (İki şube arasındaki mesafeyi çift yönlü sorgular)
 CREATE OR REPLACE FUNCTION fn_sube_mesafe_getir(
     p_cikis_sube_id BIGINT,
     p_varis_sube_id BIGINT
@@ -221,7 +199,7 @@ BEGIN
 END;
 $$;
 
--- 9. Yardımcı Fonksiyon: fn_ucret_onizle (Arayüzdeki canlı fiyat önizlemesi için tam SQL hesabı)
+-- 8. Yardımcı Fonksiyon: fn_ucret_onizle (Arayüzdeki canlı fiyat önizlemesi için tam SQL hesabı)
 -- Not: Bu fonksiyon kuponu yalnızca okur ve hesaplar; kesinlikle kullanılmış olarak işaretlemez.
 CREATE OR REPLACE FUNCTION fn_ucret_onizle(
     p_kullanici_id BIGINT,
@@ -232,8 +210,6 @@ CREATE OR REPLACE FUNCTION fn_ucret_onizle(
     p_yukseklik_cm NUMERIC,
     p_gercek_agirlik_kg NUMERIC,
     p_oncelik VARCHAR DEFAULT 'STANDART',
-    p_sigorta_secildi BOOLEAN DEFAULT FALSE,
-    p_beyan_edilen_deger NUMERIC DEFAULT 0,
     p_kupon_kodu VARCHAR DEFAULT NULL
 ) RETURNS TABLE (
     desi NUMERIC(10,2),
@@ -242,7 +218,6 @@ CREATE OR REPLACE FUNCTION fn_ucret_onizle(
     mesafe_km NUMERIC(8,2),
     ara_tutar NUMERIC(10,2),
     indirim_tutari NUMERIC(10,2),
-    sigorta_bedeli NUMERIC(10,2),
     toplam_tutar NUMERIC(10,2),
     goz_boyutu VARCHAR(10),
     tahmini_teslim TIMESTAMP,
@@ -261,7 +236,6 @@ DECLARE
     v_ara_tutar     NUMERIC(10,2);
     v_indirim_orani NUMERIC(5,2) := 0;
     v_indirim_tutar NUMERIC(10,2) := 0;
-    v_sigorta       NUMERIC(10,2) := 0;
     v_toplam        NUMERIC(10,2);
     v_goz           VARCHAR(10);
     v_tahmini       TIMESTAMP;
@@ -279,11 +253,6 @@ BEGIN
         v_ara_tutar := ROUND(v_temel_ucret * 1.35, 2);
     ELSE
         v_ara_tutar := v_temel_ucret;
-    END IF;
-
-    -- Sigorta bedeli hesabı
-    IF p_sigorta_secildi AND COALESCE(p_beyan_edilen_deger, 0) > 0 THEN
-        v_sigorta := fn_sigorta_bedeli(p_beyan_edilen_deger);
     END IF;
 
     -- Kupon önizleme kontrolü (veriyi değiştirmez)
@@ -307,7 +276,7 @@ BEGIN
         END IF;
     END IF;
 
-    v_toplam := GREATEST(0.00, ROUND(v_ara_tutar - v_indirim_tutar + v_sigorta, 2));
+    v_toplam := GREATEST(0.00, ROUND(v_ara_tutar - v_indirim_tutar, 2));
 
     -- Dolap göz boyutu (60 desi üstü ise NULL döner, adres/şube teslimatı yapılabilir)
     IF v_desi <= 60.00 THEN
@@ -320,7 +289,7 @@ BEGIN
 
     RETURN QUERY SELECT
         v_desi, v_baz, v_tip, v_mesafe, v_ara_tutar,
-        v_indirim_tutar, v_sigorta, v_toplam, v_goz,
+        v_indirim_tutar, v_toplam, v_goz,
         v_tahmini, v_kupon_ok, v_kupon_msg;
 END;
 $$;

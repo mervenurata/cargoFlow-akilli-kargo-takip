@@ -376,27 +376,23 @@ class CargoFlowIntegrationTests {
                 "SELECT bos_goz FROM dolap_goz_kapasite WHERE dolap_id = 1 AND goz_boyutu = 'KUCUK'", Integer.class));
     }
 
-    // 31, 32, 33, 34. Sigortalı hasar -> otomatik tazminat + teslim edilmemiş değerlendirme engeli + audit log
+    // 31, 32, 33, 34. Hasar bildirimi + teslim edilmemiş değerlendirme engeli + audit log
     @Test @Order(16)
-    void t31_t32_t33_t34_insuranceDamageClaimEvaluationGuardAndAuditLog() {
+    void t31_t32_t33_t34_damageStatusEvaluationGuardAndAuditLog() {
         Integer logBefore = jdbc.queryForObject("SELECT COUNT(*) FROM islem_log", Integer.class);
-        ShipmentCreateRequest insured = validAddressShipment();
-        insured.setSigortaSecildi(true);
-        insured.setBeyanEdilenDeger(BigDecimal.valueOf(3500));
+        ShipmentCreateRequest req = validAddressShipment();
 
-        ShipmentCreateResult res = shipmentService.createShipment(musteri1, insured);
+        ShipmentCreateResult res = shipmentService.createShipment(musteri1, req);
         // 33. Teslim edilmemiş gönderiye değerlendirme engeli
         EvaluationRequest eval = new EvaluationRequest();
         eval.setPuan(5);
         assertThrows(BusinessException.class, () -> shipmentService.submitEvaluation(res.gonderiId(), eval, musteri1));
 
-        // 31 & 32. HASARLI -> Otomatik tazminat talebi
+        // 31 & 32. HASARLI durum geçişi
         shipmentService.updateStatus(res.gonderiId(), "SUBEDE", "Şube", admin1);
         shipmentService.updateStatus(res.gonderiId(), "YOLDA", "Yolda", admin1);
         shipmentService.updateStatus(res.gonderiId(), "HASARLI", "Transferde hasarlandı", admin1);
-
-        assertNotNull(shipmentService.getClaim(res.gonderiId()));
-        assertEquals(0, shipmentService.getClaim(res.gonderiId()).getTalepTutari().compareTo(BigDecimal.valueOf(3500)));
+        assertEquals("HASARLI", shipmentService.getShipmentAuthorized(res.gonderiId(), admin1).getDurum());
 
         // 34. Audit log oluştu
         Integer logAfter = jdbc.queryForObject("SELECT COUNT(*) FROM islem_log", Integer.class);
@@ -430,7 +426,6 @@ class CargoFlowIntegrationTests {
         assertFalse(reportService.getInvoiceDesiReport(null, null, null).isEmpty());
         assertFalse(reportService.getLockerOccupancyReport().isEmpty());
         assertNotNull(reportService.getCouponSummaryReport().get("toplam_kupon"));
-        assertFalse(reportService.getCompensationClaimsReport(null).isEmpty());
     }
 
     // 37. Başka müşterinin gönderisine yetkisiz erişim engeli

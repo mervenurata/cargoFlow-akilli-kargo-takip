@@ -20,7 +20,7 @@ import java.util.Map;
 
 /**
  * Yönetici panelindeki tüm CRUD operasyonları (Şube, Bölge, Kurye, Araç,
- * Mesafe, Tarife, Dolap, Kullanıcı, Tazminat, Gecikme ve Aktivite Geçmişi).
+ * Mesafe, Tarife, Dolap, Kullanıcı, Gecikme ve Aktivite Geçmişi).
  */
 @Service
 public class AdminService {
@@ -262,7 +262,7 @@ public class AdminService {
         }
     }
 
-    // --- GÖNDERİ, GECİKME, TAZMİNAT, AKTİVİTE ---
+    // --- GÖNDERİ, GECİKME, AKTİVİTE ---
     public List<Gonderi> getFilteredShipments(String arama, String durum, Long subeId) {
         return shipmentRepository.findAllFiltered(arama, durum, subeId);
     }
@@ -273,22 +273,6 @@ public class AdminService {
 
     public List<Map<String, Object>> getDelayLogs() {
         return shipmentRepository.findDelayLogs();
-    }
-
-    public List<TazminatTalebi> getClaims(String durum) {
-        return shipmentRepository.findAllClaims(durum);
-    }
-
-    @Transactional
-    public void decideClaim(Long talepId, String karar, String aciklama) {
-        if (!"ONAYLANDI".equals(karar) && !"REDDEDILDI".equals(karar)) {
-            throw new BusinessException("Geçersiz tazminat kararı.");
-        }
-        try {
-            shipmentRepository.updateClaimDecision(talepId, karar, aciklama);
-        } catch (DataAccessException ex) {
-            throw errorTranslator.translate(ex);
-        }
     }
 
     public List<IslemLog> getRecentActivities(int limit) {

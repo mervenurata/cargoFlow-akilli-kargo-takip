@@ -10,7 +10,6 @@ public class DashboardSummaryDto {
     private long teslimEdilenGonderi;
     private long gecikenGonderi;
     private long aktifKurye;
-    private long bekleyenTazminat;
     private BigDecimal toplamGelir;
     private BigDecimal dolapDolulukOrani;
 
@@ -28,8 +27,6 @@ public class DashboardSummaryDto {
     public void setGecikenGonderi(long gecikenGonderi) { this.gecikenGonderi = gecikenGonderi; }
     public long getAktifKurye() { return aktifKurye; }
     public void setAktifKurye(long aktifKurye) { this.aktifKurye = aktifKurye; }
-    public long getBekleyenTazminat() { return bekleyenTazminat; }
-    public void setBekleyenTazminat(long bekleyenTazminat) { this.bekleyenTazminat = bekleyenTazminat; }
     public BigDecimal getToplamGelir() { return toplamGelir; }
     public void setToplamGelir(BigDecimal toplamGelir) { this.toplamGelir = toplamGelir; }
     public BigDecimal getDolapDolulukOrani() { return dolapDolulukOrani; }

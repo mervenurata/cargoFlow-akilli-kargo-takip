@@ -36,7 +36,6 @@ public class ReportRepository {
                     (SELECT COUNT(*) FROM gonderi WHERE durum = 'TESLIM_EDILDI') AS teslim_edilen_gonderi,
                     (SELECT COUNT(*) FROM v_geciken_gonderiler) AS geciken_gonderi,
                     (SELECT COUNT(*) FROM kurye WHERE aktif = TRUE) AS aktif_kurye,
-                    (SELECT COUNT(*) FROM tazminat_talebi WHERE durum = 'BEKLEMEDE') AS bekleyen_tazminat,
                     COALESCE((SELECT SUM(f.toplam_tutar) FROM fatura f JOIN gonderi g ON g.gonderi_id = f.gonderi_id WHERE g.durum <> 'IPTAL'), 0.00) AS toplam_gelir,
                     COALESCE((SELECT ROUND(SUM(toplam_goz - bos_goz)::NUMERIC * 100.0 / NULLIF(SUM(toplam_goz), 0), 2) FROM dolap_goz_kapasite), 0.00) AS dolap_doluluk_orani
                 """,
@@ -49,7 +48,6 @@ public class ReportRepository {
                     dto.setTeslimEdilenGonderi(rs.getLong("teslim_edilen_gonderi"));
                     dto.setGecikenGonderi(rs.getLong("geciken_gonderi"));
                     dto.setAktifKurye(rs.getLong("aktif_kurye"));
-                    dto.setBekleyenTazminat(rs.getLong("bekleyen_tazminat"));
                     dto.setToplamGelir(rs.getBigDecimal("toplam_gelir"));
                     dto.setDolapDolulukOrani(rs.getBigDecimal("dolap_doluluk_orani"));
                     return dto;
@@ -315,7 +313,7 @@ public class ReportRepository {
                 SELECT g.takip_no, u.ad || ' ' || u.soyad AS gonderen,
                        cs.sube_adi || ' → ' || vs.sube_adi AS rota,
                        g.gercek_agirlik_kg, f.hesaplanan_desi, f.kullanilan_agirlik_tipi,
-                       f.mesafe_km, f.ara_tutar, f.indirim_tutari, f.sigorta_bedeli,
+                       f.mesafe_km, f.ara_tutar, f.indirim_tutari,
                        f.toplam_tutar, f.kesim_tarihi
                 FROM fatura f
                 JOIN gonderi g ON g.gonderi_id = f.gonderi_id
@@ -390,40 +388,6 @@ public class ReportRepository {
                 FROM kupon k
                 JOIN kullanici u ON u.kullanici_id = k.kullanici_id
                 ORDER BY k.olusturma_tarihi DESC
-                """);
-    }
-
-    // RAPOR 10: Tazminat talepleri ve toplam tazminat tutarı
-    public List<Map<String, Object>> reportCompensationClaims(String durum) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT t.talep_id, g.takip_no, u.ad || ' ' || u.soyad AS musteri_ad_soyad,
-                       s.beyan_edilen_deger, s.sigorta_bedeli, t.talep_tutari,
-                       t.durum, t.olusturma_zamani, t.karar_zamani, t.aciklama
-                FROM tazminat_talebi t
-                JOIN gonderi g ON g.gonderi_id = t.gonderi_id
-                JOIN sigorta s ON s.sigorta_id = t.sigorta_id
-                JOIN kullanici u ON u.kullanici_id = g.gonderen_id
-                WHERE 1=1
-                """);
-        List<Object> params = new ArrayList<>();
-        if (durum != null && !durum.isBlank()) {
-            sql.append(" AND t.durum = ?");
-            params.add(durum);
-        }
-        sql.append(" ORDER BY t.olusturma_zamani DESC");
-        return jdbc.queryForList(sql.toString(), params.toArray());
-    }
-
-    public Map<String, Object> reportCompensationSummary() {
-        return jdbc.queryForMap("""
-                SELECT
-                    COUNT(*) AS toplam_talep,
-                    COUNT(*) FILTER (WHERE durum = 'BEKLEMEDE') AS bekleyen_talep,
-                    COUNT(*) FILTER (WHERE durum = 'ONAYLANDI') AS onaylanan_talep,
-                    COUNT(*) FILTER (WHERE durum = 'REDDEDILDI') AS reddedilen_talep,
-                    COALESCE(SUM(talep_tutari), 0.00) AS toplam_talep_tutari,
-                    COALESCE(SUM(talep_tutari) FILTER (WHERE durum = 'ONAYLANDI'), 0.00) AS onaylanan_tutar
-                FROM tazminat_talebi
                 """);
     }
 }

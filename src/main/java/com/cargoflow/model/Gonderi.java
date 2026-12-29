@@ -41,7 +41,6 @@ public class Gonderi {
     private LocalDateTime olusturmaTarihi;
     private LocalDateTime teslimTarihi;
     private boolean gecikmisMi;
-    private boolean sigortaliMi;
     private boolean degerlendirildiMi;
 
     public Long getGonderiId() { return gonderiId; }
@@ -118,8 +117,6 @@ public class Gonderi {
     public void setTeslimTarihi(LocalDateTime teslimTarihi) { this.teslimTarihi = teslimTarihi; }
     public boolean isGecikmisMi() { return gecikmisMi; }
     public void setGecikmisMi(boolean gecikmisMi) { this.gecikmisMi = gecikmisMi; }
-    public boolean isSigortaliMi() { return sigortaliMi; }
-    public void setSigortaliMi(boolean sigortaliMi) { this.sigortaliMi = sigortaliMi; }
     public boolean isDegerlendirildiMi() { return degerlendirildiMi; }
     public void setDegerlendirildiMi(boolean degerlendirildiMi) { this.degerlendirildiMi = degerlendirildiMi; }
 }

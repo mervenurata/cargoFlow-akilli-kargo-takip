@@ -130,7 +130,7 @@ BEGIN
 END;
 $$;
 
--- 2. sp_gonderi_olustur: Gönderi, fatura, kupon, sigorta, dolap rezervasyonu ve kurye atamasını atomik yönetir.
+-- 2. sp_gonderi_olustur: Gönderi, fatura, kupon, dolap rezervasyonu ve kurye atamasını atomik yönetir.
 CREATE OR REPLACE PROCEDURE sp_gonderi_olustur(
     IN  p_gonderen_id        BIGINT,
     IN  p_alici_ad           VARCHAR,
@@ -148,8 +148,6 @@ CREATE OR REPLACE PROCEDURE sp_gonderi_olustur(
     IN  p_oncelik            VARCHAR,
     IN  p_teslim_tipi        VARCHAR,
     IN  p_dolap_id           BIGINT,
-    IN  p_sigorta_secildi    BOOLEAN,
-    IN  p_beyan_edilen_deger NUMERIC,
     IN  p_kupon_kodu         VARCHAR,
     OUT p_gonderi_id         BIGINT,
     OUT p_takip_no           VARCHAR,
@@ -167,7 +165,6 @@ DECLARE
     v_temel_ucret    NUMERIC(10,2);
     v_ara_tutar      NUMERIC(10,2);
     v_indirim_tutari NUMERIC(10,2) := 0.00;
-    v_sigorta_bedeli NUMERIC(10,2) := 0.00;
     v_tahmini_teslim TIMESTAMP;
     v_kupon          RECORD;
     v_kupon_id       BIGINT := NULL;
@@ -222,14 +219,6 @@ BEGIN
 
     v_tahmini_teslim := fn_tahmini_teslim(v_mesafe_km, v_oncelik);
 
-    -- Sigorta hesabı
-    IF COALESCE(p_sigorta_secildi, FALSE) THEN
-        IF COALESCE(p_beyan_edilen_deger, 0) < 1000.00 THEN
-            RAISE EXCEPTION 'SIGORTA_ESIK_HATASI: Kargo sigortası 1.000 TL ve üzeri beyan edilen paket değerleri için düzenlenir.';
-        END IF;
-        v_sigorta_bedeli := fn_sigorta_bedeli(p_beyan_edilen_deger);
-    END IF;
-
     -- Kupon doğrulama ve satır kilidi (eş zamanlı çifte kullanımı engeller)
     IF p_kupon_kodu IS NOT NULL AND BTRIM(p_kupon_kodu) <> '' THEN
         SELECT k.kupon_id, k.kullanici_id, k.indirim_orani, k.kullanildi_mi, k.son_kullanma
@@ -258,7 +247,7 @@ BEGIN
         v_indirim_tutari := ROUND(v_ara_tutar * (v_kupon.indirim_orani / 100.0), 2);
     END IF;
 
-    p_toplam_tutar := GREATEST(0.00, ROUND(v_ara_tutar - v_indirim_tutari + v_sigorta_bedeli, 2));
+    p_toplam_tutar := GREATEST(0.00, ROUND(v_ara_tutar - v_indirim_tutari, 2));
     p_takip_no := fn_takip_no_uret();
 
     -- İlk hareket kaydı için oturum açıklaması (trg_hareket_yaz tarafından kullanılır)
@@ -285,10 +274,10 @@ BEGIN
     -- Otomatik fatura kaydı
     INSERT INTO fatura (
         gonderi_id, hesaplanan_desi, kullanilan_agirlik_tipi, mesafe_km,
-        ara_tutar, indirim_tutari, sigorta_bedeli, toplam_tutar
+        ara_tutar, indirim_tutari, toplam_tutar
     ) VALUES (
         p_gonderi_id, v_desi, v_agirlik_tipi, v_mesafe_km,
-        v_ara_tutar, v_indirim_tutari, v_sigorta_bedeli, p_toplam_tutar
+        v_ara_tutar, v_indirim_tutari, p_toplam_tutar
     );
 
     -- Kupon kullanıldı olarak işaretle
@@ -297,12 +286,6 @@ BEGIN
            SET kullanildi_mi = TRUE,
                kullanilan_gonderi_id = p_gonderi_id
          WHERE kupon_id = v_kupon_id;
-    END IF;
-
-    -- Sigorta kaydı
-    IF COALESCE(p_sigorta_secildi, FALSE) AND v_sigorta_bedeli > 0 THEN
-        INSERT INTO sigorta (gonderi_id, beyan_edilen_deger, sigorta_bedeli)
-        VALUES (p_gonderi_id, p_beyan_edilen_deger, v_sigorta_bedeli);
     END IF;
 
     -- Akıllı kargo dolabı rezervasyonu (trg_dolap_kapasite_kontrol kapasite, ölçü ve PIN üretir)
@@ -325,7 +308,7 @@ $$;
 -- 3. sp_durum_guncelle: Gönderi durumunu kurallı şekilde günceller.
 -- Geçiş doğrulaması (trg_durum_gecis_kontrol), hareket yazımı (trg_hareket_yaz),
 -- kurye yük güncellemesi (trg_kurye_kapasite), teslim tarihi (trg_teslim_tarihi),
--- SLA kontrolü (trg_sla_kontrol) ve hasar tazminatı (trg_hasar_tazminat) trigger'larla atomik çalışır.
+-- SLA kontrolü (trg_sla_kontrol) trigger'larla atomik çalışır.
 CREATE OR REPLACE PROCEDURE sp_durum_guncelle(
     IN p_gonderi_id BIGINT,
     IN p_yeni_durum VARCHAR,

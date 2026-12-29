@@ -10,7 +10,6 @@ public record PricePreviewResponse(
         BigDecimal mesafeKm,
         BigDecimal araTutar,
         BigDecimal indirimTutari,
-        BigDecimal sigortaBedeli,
         BigDecimal toplamTutar,
         String gozBoyutu,
         LocalDateTime tahminiTeslim,

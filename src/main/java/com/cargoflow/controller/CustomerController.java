@@ -133,8 +133,6 @@ public class CustomerController {
         model.addAttribute("gonderi", gonderi);
         model.addAttribute("hareketler", shipmentService.getMovements(id));
         model.addAttribute("fatura", shipmentService.getInvoiceAuthorized(id, user));
-        model.addAttribute("sigorta", shipmentService.getInsurance(id));
-        model.addAttribute("tazminat", shipmentService.getClaim(id));
         model.addAttribute("dolapTeslim", shipmentService.getLockerDelivery(id));
         model.addAttribute("degerlendirme", shipmentService.getEvaluation(id));
         model.addAttribute("evalForm", new EvaluationRequest());
@@ -197,7 +195,6 @@ public class CustomerController {
         model.addAttribute("user", user);
         model.addAttribute("gonderi", gonderi);
         model.addAttribute("fatura", fatura);
-        model.addAttribute("sigorta", shipmentService.getInsurance(id));
         model.addAttribute("activeMenu", "gonderiler");
         return "customer/fatura";
     }

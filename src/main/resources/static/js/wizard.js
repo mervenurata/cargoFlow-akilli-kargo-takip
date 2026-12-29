@@ -290,12 +290,10 @@
     }
 
     function bindLivePricing() {
-        ['oncelikStandart', 'oncelikHizli', 'sigortaSecildi', 'beyanEdilenDeger'].forEach(id => {
+        ['oncelikStandart', 'oncelikHizli'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('change', refreshPricePreview);
         });
-        const valInput = document.getElementById('beyanEdilenDeger');
-        if (valInput) valInput.addEventListener('input', refreshPricePreview);
     }
 
     async function refreshPricePreview() {
@@ -311,13 +309,11 @@
         }
 
         const oncelik = document.querySelector('input[name="oncelik"]:checked')?.value || 'STANDART';
-        const sigortaSecildi = document.getElementById('sigortaSecildi')?.checked ? 'true' : 'false';
-        const beyanEdilenDeger = document.getElementById('beyanEdilenDeger')?.value || '0';
         const kuponKodu = document.getElementById('kuponKodu')?.value?.trim() || '';
 
         const params = new URLSearchParams({
             cikisSubeId, varisSubeId, enCm, boyCm, yukseklikCm, agirlikKg,
-            oncelik, sigortaSecildi, beyanEdilenDeger, kuponKodu
+            oncelik, kuponKodu
         });
 
         try {
@@ -333,7 +329,6 @@
             setText('sumMesafe', `${Number(v.mesafeKm).toFixed(0)} km`);
             setText('sumAraTutar', fmtMoney(v.araTutar));
             setText('sumIndirim', '-' + fmtMoney(v.indirimTutari));
-            setText('sumSigorta', fmtMoney(v.sigortaBedeli));
             setText('sumToplam', fmtMoney(v.toplamTutar));
             setText('sumTahmini', v.tahminiTeslim ? new Date(v.tahminiTeslim).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 

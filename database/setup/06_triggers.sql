@@ -486,47 +486,7 @@ CREATE TRIGGER trg_dolap_goz_serbest
     EXECUTE FUNCTION fn_trg_dolap_goz_serbest();
 
 -- ----------------------------------------------------------------------------
--- 8. trg_hasar_tazminat (AFTER UPDATE OF durum ON gonderi)
--- Sigortalı gönderi HASARLI durumuna geçtiğinde otomatik tazminat talebi açar.
--- ----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION fn_trg_hasar_tazminat()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    v_sigorta RECORD;
-BEGIN
-    IF NEW.durum = 'HASARLI' AND OLD.durum IS DISTINCT FROM 'HASARLI' THEN
-        SELECT sigorta_id, beyan_edilen_deger
-          INTO v_sigorta
-          FROM sigorta
-         WHERE gonderi_id = NEW.gonderi_id;
-
-        IF FOUND THEN
-            INSERT INTO tazminat_talebi (
-                gonderi_id, sigorta_id, talep_tutari, durum, aciklama
-            ) VALUES (
-                NEW.gonderi_id,
-                v_sigorta.sigorta_id,
-                v_sigorta.beyan_edilen_deger,
-                'BEKLEMEDE',
-                FORMAT('%s takip numaralı sigortalı gönderinin hasarlı bildirilmesi üzerine tazminat talebi otomatik oluşturuldu.', NEW.takip_no)
-            )
-            ON CONFLICT (gonderi_id) DO NOTHING;
-        END IF;
-    END IF;
-
-    RETURN NEW;
-END;
-$$;
-
-CREATE TRIGGER trg_hasar_tazminat
-    AFTER UPDATE OF durum ON gonderi
-    FOR EACH ROW
-    EXECUTE FUNCTION fn_trg_hasar_tazminat();
-
--- ----------------------------------------------------------------------------
--- 9. trg_degerlendirme_kontrol (BEFORE INSERT ON degerlendirme)
+-- 8. trg_degerlendirme_kontrol (BEFORE INSERT ON degerlendirme)
 -- Yalnızca teslim edilmiş, kuryesi olan ve müşterinin kendi gönderisini değerlendirmesine izin verir.
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_trg_degerlendirme_kontrol()

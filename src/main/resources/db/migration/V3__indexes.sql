@@ -37,7 +37,6 @@ CREATE INDEX idx_dolap_teslim_durum_pin ON dolap_teslim (durum, pin_son_kullanma
 -- Raporlama ve analiz indeksleri
 CREATE INDEX idx_fatura_kesim_tarihi ON fatura (kesim_tarihi DESC);
 CREATE INDEX idx_gecikme_sube_kurye ON gecikme_log (sube_id, kurye_id, kayit_zamani DESC);
-CREATE INDEX idx_tazminat_durum ON tazminat_talebi (durum, olusturma_zamani DESC);
 CREATE INDEX idx_degerlendirme_kurye ON degerlendirme (kurye_id, tarih DESC);
 CREATE INDEX idx_islem_log_zaman ON islem_log (zaman DESC);
 CREATE INDEX idx_islem_log_tablo ON islem_log (tablo_adi, islem_tipi);

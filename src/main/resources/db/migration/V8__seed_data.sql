@@ -194,8 +194,6 @@ DECLARE
     v_boy       NUMERIC;
     v_yuk       NUMERIC;
     v_kg        NUMERIC;
-    v_sigorta   BOOLEAN;
-    v_deger     NUMERIC;
     v_oncelik   VARCHAR;
     v_gun_geri  INTEGER;
     v_alici_list TEXT[] := ARRAY[
@@ -222,8 +220,6 @@ BEGIN
         v_boy      := 25 + ((v_i * 9) % 35);
         v_yuk      := 15 + ((v_i * 5) % 25);
         v_kg       := 1.5 + ((v_i * 2) % 14);
-        v_sigorta  := (v_i % 3 = 0);
-        v_deger    := CASE WHEN v_sigorta THEN 1500 + (v_i * 250) ELSE 0 END;
         v_oncelik  := CASE WHEN v_i % 4 = 0 THEN 'HIZLI' ELSE 'STANDART' END;
         v_gun_geri := 6 + (v_i * 7); -- Son 4-5 aya yayılan gerçekçi trend
 
@@ -231,8 +227,7 @@ BEGIN
             v_gonderen, v_alici_list[1 + (v_i % 10)], '532-' || LPAD((200 + v_i)::TEXT, 3, '0') || '-' || LPAD((1000 + v_i * 37)::TEXT, 4, '0'),
             'alici' || v_i || '@example.com', v_adres, v_cikis, v_varis,
             v_en, v_boy, v_yuk, v_kg, v_icerik_list[1 + (v_i % 10)],
-            'Teslimat öncesi arama yapılabilir.', v_oncelik, 'ADRES', NULL,
-            v_sigorta, v_deger, NULL,
+            'Teslimat öncesi arama yapılabilir.', v_oncelik, 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
 
@@ -284,8 +279,7 @@ BEGIN
     -- (Biri zamanında, biri gecikmeli -> Ahmet'in hesabında gecikme kuponu da oluşsun!)
     CALL sp_gonderi_olustur(
         13, 'Selin Akın', '532-455-8899', 'selin.akin@example.com', 1, 2, 1,
-        30, 40, 20, 2.5, 'Teknik kitap seti', 'Kapıda teslim ediniz.', 'STANDART', 'ADRES', NULL,
-        TRUE, 1800.00, NULL,
+        30, 40, 20, 2.5, 'Teknik kitap seti', 'Kapıda teslim ediniz.', 'STANDART', 'ADRES', NULL, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     UPDATE gonderi SET takip_no = 'CF-DEMO-TSLM01', olusturma_tarihi = CURRENT_TIMESTAMP - INTERVAL '4 days',
@@ -297,8 +291,7 @@ BEGIN
 
     CALL sp_gonderi_olustur(
         13, 'Orhan Yılmaz', '535-777-2211', 'orhan@example.com', 2, 1, 2,
-        50, 40, 30, 1.0, 'Hafif ama hacimli ambalaj kolisi (20 Desi örneği)', 'Güvenliğe bırakılabilir.', 'STANDART', 'ADRES', NULL,
-        FALSE, 0, NULL,
+        50, 40, 30, 1.0, 'Hafif ama hacimli ambalaj kolisi (20 Desi örneği)', 'Güvenliğe bırakılabilir.', 'STANDART', 'ADRES', NULL, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     UPDATE gonderi SET takip_no = 'CF-DEMO-GCK001', olusturma_tarihi = CURRENT_TIMESTAMP - INTERVAL '6 days',
@@ -321,8 +314,7 @@ BEGIN
             v_gonderen, v_alici_list[v_i], '534-500-110' || v_i, 'alici.h' || v_i || '@example.com',
             v_adres, v_cikis, v_varis,
             25, 30, 18, 2.2, v_icerik_list[v_i], 'Kırılacak etiketli paket.',
-            CASE WHEN v_i = 1 THEN 'HIZLI' ELSE 'STANDART' END, 'ADRES', NULL,
-            (v_i = 1), CASE WHEN v_i = 1 THEN 2400.00 ELSE 0 END, NULL,
+            CASE WHEN v_i = 1 THEN 'HIZLI' ELSE 'STANDART' END, 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
         IF v_i = 1 THEN
@@ -343,7 +335,7 @@ BEGIN
             v_gonderen, v_alici_list[1 + (v_i % 10)], '536-600-220' || v_i, 'alici.s' || v_i || '@example.com',
             v_adres, v_cikis, v_varis,
             32, 38, 22, 4.5, v_icerik_list[1 + (v_i % 10)], 'Şube çıkışı bekleniyor.',
-            'STANDART', 'ADRES', NULL, (v_i <= 2), CASE WHEN v_i <= 2 THEN 3200.00 ELSE 0 END, NULL,
+            'STANDART', 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
         CALL sp_durum_guncelle(v_gid, 'SUBEDE', v_cikis, 'Gönderi çıkış şubesinde ayrıştırmaya alındı.');
@@ -353,7 +345,7 @@ BEGIN
     END LOOP;
 
     -- ------------------------------------------------------------------------
-    -- D) 7 YOLDA GÖNDERİ (Biri demo animasyonlu dağıtıma çıkarma + biri sigortalı hasar demosu)
+    -- D) 7 YOLDA GÖNDERİ
     -- ------------------------------------------------------------------------
     FOR v_i IN 1..7 LOOP
         v_gonderen := CASE WHEN v_i <= 2 THEN 13 ELSE 16 + v_i END;
@@ -365,20 +357,18 @@ BEGIN
             v_gonderen, v_alici_list[1 + ((v_i + 2) % 10)], '537-700-330' || v_i, 'alici.y' || v_i || '@example.com',
             v_adres, v_cikis, v_varis,
             35, 45, 25, 3.8, v_icerik_list[1 + ((v_i + 2) % 10)], 'Varış şubesine transfer ediliyor.',
-            CASE WHEN v_i = 1 THEN 'HIZLI' ELSE 'STANDART' END, 'ADRES', NULL,
-            (v_i <= 3), CASE WHEN v_i <= 3 THEN 4500.00 ELSE 0 END, NULL,
+            CASE WHEN v_i = 1 THEN 'HIZLI' ELSE 'STANDART' END, 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
         CALL sp_durum_guncelle(v_gid, 'SUBEDE', v_cikis, 'Şube kabulü tamamlandı.');
         CALL sp_durum_guncelle(v_gid, 'YOLDA', v_cikis, 'Ana hat transfer aracı ile yola çıktı.');
 
         IF v_i = 1 THEN
-            -- Demo: kurye@cargoflow.com (kurye_id=1) üzerine ata, canlı Dağıtıma Çıkar animasyonu için hazır!
+            -- Demo: kurye@cargoflow.com (kurye_id=1) üzerine ata
             UPDATE gonderi SET takip_no = 'CF-DEMO-YLD001' WHERE gonderi_id = v_gid;
             CALL sp_kurye_ata(v_gid, 1, v_kurye_id, v_takip);
         ELSIF v_i = 2 THEN
-            -- Demo: Sigortalı YOLDA gönderi (Hasarlı bildirilince otomatik tazminat açılır)
-            UPDATE gonderi SET takip_no = 'CF-DEMO-SGR001' WHERE gonderi_id = v_gid;
+            UPDATE gonderi SET takip_no = 'CF-DEMO-YLD002' WHERE gonderi_id = v_gid;
             CALL sp_kurye_ata(v_gid, 1, v_kurye_id, v_takip);
         ELSIF v_i = 7 THEN
             -- Aktif gecikmiş gönderi örneği (v_geciken_gonderiler view'ında görünsün)
@@ -394,7 +384,7 @@ BEGIN
     CALL sp_gonderi_olustur(
         13, 'Canan Yıldız', '532-888-1122', 'canan@example.com', 1, 3, 1,
         28, 36, 20, 3.0, 'Elektronik tablet kılıfı ve aksesuar', 'Teslimatta imza alınacaktır.',
-        'STANDART', 'ADRES', NULL, TRUE, 2800.00, NULL,
+        'STANDART', 'ADRES', NULL, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     UPDATE gonderi
@@ -411,7 +401,7 @@ BEGIN
     CALL sp_gonderi_olustur(
         13, 'Ahmet Yılmaz', '532-123-4567', 'musteri@cargoflow.com', NULL, 2, 1,
         25, 30, 15, 1.8, 'Kablosuz kulaklık ve şarj cihazı', '7/24 Kızılay Metro dolabından teslim alınacak.',
-        'HIZLI', 'DOLAP', 1, TRUE, 3500.00, NULL,
+        'HIZLI', 'DOLAP', 1, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     UPDATE gonderi SET takip_no = 'CF-DEMO-DLP001' WHERE gonderi_id = v_gid;
@@ -430,7 +420,7 @@ BEGIN
     CALL sp_gonderi_olustur(
         14, 'Zeynep Arslan', '535-412-8890', 'zeynep@cargoflow.com', NULL, 1, 2,
         35, 42, 24, 3.2, 'Spor giyim paketi', 'Kadıköy Rıhtım dolabına bırakınız.',
-        'STANDART', 'DOLAP', 3, FALSE, 0, NULL,
+        'STANDART', 'DOLAP', 3, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     CALL sp_durum_guncelle(v_gid, 'SUBEDE', 1, 'Ankara Merkez şubeye alındı.');
@@ -442,7 +432,7 @@ BEGIN
     CALL sp_gonderi_olustur(
         15, 'Elif Korkmaz', '536-214-7712', 'elif@cargoflow.com', NULL, 4, 1,
         40, 45, 30, 5.0, 'Küçük mutfak robotu', 'Armada AVM dolabına teslim.',
-        'STANDART', 'DOLAP', 2, TRUE, 2200.00, NULL,
+        'STANDART', 'DOLAP', 2, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     CALL sp_durum_guncelle(v_gid, 'SUBEDE', 4, 'Bursa Nilüfer şubesine alındı.');
@@ -459,7 +449,7 @@ BEGIN
             v_gonderen, v_alici_list[v_i + 3], '538-800-440' || v_i, 'alici.d' || v_i || '@example.com',
             v_adres, v_cikis, v_varis,
             24, 32, 16, 2.0, v_icerik_list[v_i + 3], 'Teslimat öncesi zil çalınız.',
-            'STANDART', 'ADRES', NULL, FALSE, 0, NULL,
+            'STANDART', 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
         CALL sp_durum_guncelle(v_gid, 'SUBEDE', v_cikis, 'Şube kabulü yapıldı.');
@@ -473,7 +463,7 @@ BEGIN
     END LOOP;
 
     -- ------------------------------------------------------------------------
-    -- F) 3 HASARLI GÖNDERİ (Sigortalı -> Otomatik Tazminat Talebi: BEKLEMEDE, ONAYLANDI, REDDEDILDI)
+    -- F) 3 HASARLI GÖNDERİ
     -- ------------------------------------------------------------------------
     FOR v_i IN 1..3 LOOP
         v_gonderen := CASE WHEN v_i = 1 THEN 13 ELSE 22 + v_i END;
@@ -485,27 +475,12 @@ BEGIN
             v_gonderen, v_alici_list[v_i + 5], '539-900-550' || v_i, 'alici.hs' || v_i || '@example.com',
             v_adres, v_cikis, v_varis,
             40, 50, 30, 6.0, 'Hassas cam ve elektronik donanım', 'Dikkat kırılabilir.',
-            'HIZLI', 'ADRES', NULL, TRUE, (2500 + v_i * 1500)::NUMERIC, NULL,
+            'HIZLI', 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
         CALL sp_durum_guncelle(v_gid, 'SUBEDE', v_cikis, 'Şubeye kabul edildi.');
         CALL sp_durum_guncelle(v_gid, 'YOLDA', v_cikis, 'Transfer sırasında sevkiyatta.');
-        -- trg_hasar_tazminat otomatik tazminat_talebi oluşturur
         CALL sp_durum_guncelle(v_gid, 'HASARLI', v_varis, 'Aktarma sırasında ambalaj hasarı tespit edildi.');
-
-        IF v_i = 2 THEN
-            UPDATE tazminat_talebi
-               SET durum = 'ONAYLANDI',
-                   karar_zamani = CURRENT_TIMESTAMP - INTERVAL '1 day',
-                   aciklama = 'Hasar tutanağı doğrulandı, tazminat ödemesi onaylandı.'
-             WHERE gonderi_id = v_gid;
-        ELSIF v_i = 3 THEN
-            UPDATE tazminat_talebi
-               SET durum = 'REDDEDILDI',
-                   karar_zamani = CURRENT_TIMESTAMP - INTERVAL '2 days',
-                   aciklama = 'Yetersiz iç ambalajlama nedeniyle sigorta kapsamı dışında değerlendirildi.'
-             WHERE gonderi_id = v_gid;
-        END IF;
     END LOOP;
 
     -- ------------------------------------------------------------------------
@@ -521,7 +496,7 @@ BEGIN
             v_gonderen, v_alici_list[v_i], '541-100-660' || v_i, 'alici.id' || v_i || '@example.com',
             v_adres, v_cikis, v_varis,
             22, 28, 15, 1.5, 'Giyim ve aksesuar paketi', 'Alıcı adreste bulunamazsa arayınız.',
-            'STANDART', 'ADRES', NULL, FALSE, 0, NULL,
+            'STANDART', 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
         CALL sp_durum_guncelle(v_gid, 'SUBEDE', v_cikis, 'Çıkış şubesinde işleme alındı.');
@@ -543,7 +518,7 @@ BEGIN
             v_gonderen, v_alici_list[v_i + 2], '542-200-770' || v_i, 'alici.ip' || v_i || '@example.com',
             v_adres, v_cikis, v_varis,
             20, 25, 12, 1.2, 'Belgeler ve klasör', 'Acil değildir.',
-            'STANDART', 'ADRES', NULL, FALSE, 0, NULL,
+            'STANDART', 'ADRES', NULL, NULL,
             v_gid, v_takip, v_tutar, v_pin, v_kurye_id
         );
         CALL sp_gonderi_iptal(v_gid, 'Gönderici plan değişikliği nedeniyle gönderiyi iptal etti.');
@@ -553,7 +528,7 @@ BEGIN
     CALL sp_gonderi_olustur(
         14, 'Selçuk Kaya', '543-444-5566', 'selcuk@example.com', 1, 2, 1,
         30, 35, 20, 3.0, 'Kuponlu kitap siparişi', 'Hafta içi teslim.',
-        'STANDART', 'ADRES', NULL, FALSE, 0, 'HOSGELDIN10',
+        'STANDART', 'ADRES', NULL, 'HOSGELDIN10',
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     CALL sp_durum_guncelle(v_gid, 'SUBEDE', 2, 'Şubeye alındı.');

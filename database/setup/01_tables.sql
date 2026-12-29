@@ -175,7 +175,6 @@ CREATE TABLE fatura (
     mesafe_km              NUMERIC(8,2)  NOT NULL,
     ara_tutar              NUMERIC(10,2) NOT NULL,
     indirim_tutari         NUMERIC(10,2) NOT NULL DEFAULT 0.00,
-    sigorta_bedeli         NUMERIC(10,2) NOT NULL DEFAULT 0.00,
     toplam_tutar           NUMERIC(10,2) NOT NULL,
     kesim_tarihi           TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -222,28 +221,7 @@ CREATE TABLE dolap_teslim (
     olusturma_zamani     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 18. KARGO SİGORTA TABLOSU (Gönderi ile 1:1)
-CREATE TABLE sigorta (
-    sigorta_id         BIGSERIAL     PRIMARY KEY,
-    gonderi_id         BIGINT        NOT NULL,
-    beyan_edilen_deger NUMERIC(12,2) NOT NULL,
-    sigorta_bedeli     NUMERIC(10,2) NOT NULL,
-    kapsam_baslangic   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- 19. TAZMİNAT TALEBİ TABLOSU
-CREATE TABLE tazminat_talebi (
-    talep_id          BIGSERIAL     PRIMARY KEY,
-    gonderi_id        BIGINT        NOT NULL,
-    sigorta_id        BIGINT        NOT NULL,
-    talep_tutari      NUMERIC(12,2) NOT NULL,
-    durum             VARCHAR(20)   NOT NULL DEFAULT 'BEKLEMEDE',
-    olusturma_zamani  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    karar_zamani      TIMESTAMP,
-    aciklama          VARCHAR(400)
-);
-
--- 20. KURYE DEĞERLENDİRME TABLOSU (Gönderi ile 1:1)
+-- 18. KURYE DEĞERLENDİRME TABLOSU (Gönderi ile 1:1)
 CREATE TABLE degerlendirme (
     degerlendirme_id  BIGSERIAL     PRIMARY KEY,
     gonderi_id        BIGINT        NOT NULL,

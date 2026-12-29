@@ -111,8 +111,8 @@ public class CourierController {
         try {
             shipmentService.updateStatus(id, yeniDurum, aciklama, user);
             String mesaj = switch (yeniDurum) {
-                case "DAGITIMDA" -> "Gönderi dağıtıma çıkarıldı.";
-                case "TESLIM_EDILDI" -> "Teslimat başarıyla tamamlandı.";
+                case "DAGITIMDA" -> "Gönderi başarıyla dağıtıma çıkarıldı.";
+                case "TESLIM_EDILDI" -> "Gönderi başarıyla teslim edildi.";
                 case "HASARLI" -> "Hasarlı gönderi bildirimi kaydedildi.";
                 case "IADE" -> "Gönderi iade sürecine alındı.";
                 default -> "Gönderi durumu başarıyla güncellendi.";

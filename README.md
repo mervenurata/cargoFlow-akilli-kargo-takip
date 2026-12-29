@@ -2,7 +2,7 @@
 
 CargoFlow; **Java 21 LTS**, **Spring Boot 3.4**, **Spring Security 6**, **Spring JDBC**, **Thymeleaf** ve **PostgreSQL 16 (PL/pgSQL)** kullanılarak geliştirilmiş, kurumsal ölçekte çalışabilen tam kapsamlı bir kargo ve lojistik otomasyon platformudur.
 
-Temel iş kuralları (desi ve rota bazlı dinamik fiyatlandırma, otomatik kurye atama, kapasite kilitleme, akıllı kargo dolabı ve hash'li tek kullanımlık PIN yönetimi, durum geçiş denetimi, SLA gecikme takibi ile otomatik %15 kupon üretimi, kargo sigortası ve hasar tazminatı) doğrudan PostgreSQL **Function**, **Stored Procedure**, **Trigger**, **View** ve **Transaction** mekanizmalarıyla veri tabanı seviyesinde korunur.
+Temel iş kuralları (desi ve rota bazlı dinamik fiyatlandırma, otomatik kurye atama, kapasite kilitleme, akıllı kargo dolabı ve hash'li tek kullanımlık PIN yönetimi, durum geçiş denetimi ve SLA gecikme takibi ile otomatik %15 kupon üretimi) doğrudan PostgreSQL **Function**, **Stored Procedure**, **Trigger**, **View** ve **Transaction** mekanizmalarıyla veri tabanı seviyesinde korunur.
 
 ---
 
@@ -31,10 +31,9 @@ Uygulama ilk kez başlatıldığında Flyway tarafından 5 şube, 8 bölge, 10 k
 
 ### Hazır Canlı Demo Takip Numaraları
 - **`CF-DEMO-HZR001`**: `HAZIRLANDI` durumunda (iptal veya şubeye alma demosu için)
-- **`CF-DEMO-YLD001`**: `YOLDA` durumunda, `kurye@cargoflow.com` üzerine atanmış (**Animasyonlu Dağıtıma Çıkar** demosu için)
-- **`CF-DEMO-DLP001`**: Ankara Kızılay Metro Dolabı'na yerleştirilmiş akıllı dolap gönderisi — **Teslim Alma PIN: `482915`** (doğru/yanlış PIN ve kapak açılma animasyonu demosu için)
+- **`CF-DEMO-YLD001`**: `YOLDA` durumunda, `kurye@cargoflow.com` üzerine atanmış (**Dağıtıma Çıkar** demosu için)
+- **`CF-DEMO-DLP001`**: Ankara Kızılay Metro Dolabı'na yerleştirilmiş akıllı dolap gönderisi — **Teslim Alma PIN: `482915`** (doğru/yanlış PIN ile teslim alma demosu için)
 - **`CF-DEMO-SLA001`**: Tahmini teslim süresi geçmiş `DAGITIMDA` gönderi — sistem saatini değiştirmeden teslim edildiğinde otomatik `gecikme_log` ve **%15 indirim kuponu** üretir
-- **`CF-DEMO-SGR001`**: `YOLDA` durumunda sigortalı gönderi — `HASARLI` işaretlendiğinde otomatik **tazminat talebi** açar
 - **`CF-DEMO-TSLM01`**: `musteri@cargoflow.com` hesabında teslim edilmiş ve henüz değerlendirilmemiş gönderi (**1–5 yıldız kurye değerlendirme** demosu için)
 
 ---

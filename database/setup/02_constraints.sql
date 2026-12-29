@@ -122,7 +122,7 @@ ALTER TABLE fatura
     ADD CONSTRAINT chk_fatura_tutarlar CHECK (
         hesaplanan_desi > 0 AND mesafe_km > 0
         AND ara_tutar >= 0 AND indirim_tutari >= 0
-        AND sigorta_bedeli >= 0 AND toplam_tutar >= 0
+        AND toplam_tutar >= 0
     );
 
 -- ---- KUPON KISITLARI ----
@@ -155,21 +155,6 @@ ALTER TABLE dolap_teslim
         'REZERVE', 'YERLESTIRILDI', 'TESLIM_ALINDI', 'SURESI_DOLDU', 'IPTAL', 'IADE_BOSALTILDI'
     )),
     ADD CONSTRAINT chk_dt_deneme CHECK (hatali_deneme_sayisi >= 0);
-
--- ---- SİGORTA KISITLARI ----
-ALTER TABLE sigorta
-    ADD CONSTRAINT uq_sigorta_gonderi UNIQUE (gonderi_id),
-    ADD CONSTRAINT fk_sigorta_gonderi FOREIGN KEY (gonderi_id) REFERENCES gonderi(gonderi_id) ON DELETE RESTRICT,
-    ADD CONSTRAINT chk_sigorta_tutar CHECK (beyan_edilen_deger > 0 AND sigorta_bedeli >= 0);
-
--- ---- TAZMİNAT TALEBİ KISITLARI ----
-ALTER TABLE tazminat_talebi
-    ADD CONSTRAINT uq_tazminat_gonderi UNIQUE (gonderi_id),
-    ADD CONSTRAINT uq_tazminat_sigorta UNIQUE (sigorta_id),
-    ADD CONSTRAINT fk_tazminat_gonderi FOREIGN KEY (gonderi_id) REFERENCES gonderi(gonderi_id) ON DELETE RESTRICT,
-    ADD CONSTRAINT fk_tazminat_sigorta FOREIGN KEY (sigorta_id) REFERENCES sigorta(sigorta_id) ON DELETE RESTRICT,
-    ADD CONSTRAINT chk_tazminat_durum CHECK (durum IN ('BEKLEMEDE', 'ONAYLANDI', 'REDDEDILDI')),
-    ADD CONSTRAINT chk_tazminat_tutar CHECK (talep_tutari > 0);
 
 -- ---- DEĞERLENDİRME KISITLARI ----
 ALTER TABLE degerlendirme

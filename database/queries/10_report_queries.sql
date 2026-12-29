@@ -178,7 +178,6 @@ SELECT
     f.mesafe_km,
     f.ara_tutar,
     f.indirim_tutari,
-    f.sigorta_bedeli,
     f.toplam_tutar,
     f.kesim_tarihi
 FROM fatura f
@@ -228,21 +227,3 @@ SELECT
     END AS kullanim_orani,
     COALESCE((SELECT SUM(indirim_tutari) FROM fatura), 0.00) AS toplam_indirim_tutari
 FROM kupon;
-
--- RAPOR 10: Tazminat Talepleri ve Toplam Tazminat Tutarı
-SELECT
-    t.talep_id,
-    g.takip_no,
-    u.ad || ' ' || u.soyad AS musteri_ad_soyad,
-    s.beyan_edilen_deger,
-    s.sigorta_bedeli,
-    t.talep_tutari,
-    t.durum,
-    t.olusturma_zamani,
-    t.karar_zamani,
-    t.aciklama
-FROM tazminat_talebi t
-JOIN gonderi g ON g.gonderi_id = t.gonderi_id
-JOIN sigorta s ON s.sigorta_id = t.sigorta_id
-JOIN kullanici u ON u.kullanici_id = g.gonderen_id
-ORDER BY t.olusturma_zamani DESC;

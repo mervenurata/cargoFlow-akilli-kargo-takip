@@ -44,7 +44,7 @@ public class ApiController {
     }
 
     /**
-     * Gönderi sihirbazı için canlı fiyat, desi, indirim, sigorta ve tahmini teslim önizlemesi.
+     * Gönderi sihirbazı için canlı fiyat, desi, indirim ve tahmini teslim önizlemesi.
      */
     @GetMapping("/fiyat-onizle")
     public ResponseEntity<Map<String, Object>> previewPrice(
@@ -55,15 +55,12 @@ public class ApiController {
             @RequestParam BigDecimal yukseklikCm,
             @RequestParam BigDecimal agirlikKg,
             @RequestParam(defaultValue = "STANDART") String oncelik,
-            @RequestParam(defaultValue = "false") boolean sigortaSecildi,
-            @RequestParam(defaultValue = "0") BigDecimal beyanEdilenDeger,
             @RequestParam(required = false) String kuponKodu) {
 
         CargoFlowUserDetails user = SecurityUtils.getCurrentUser();
         PricePreviewResponse resp = shipmentService.previewPrice(
                 user.getKullaniciId(), cikisSubeId, varisSubeId,
-                enCm, boyCm, yukseklikCm, agirlikKg, oncelik,
-                sigortaSecildi, beyanEdilenDeger, kuponKodu
+                enCm, boyCm, yukseklikCm, agirlikKg, oncelik, kuponKodu
         );
         return ResponseEntity.ok(Map.of("basarili", true, "veri", resp));
     }
@@ -144,8 +141,8 @@ public class ApiController {
 
         String mesaj = switch (yeniDurum) {
             case "DAGITIMDA" -> "Gönderi başarıyla dağıtıma çıkarıldı.";
-            case "TESLIM_EDILDI" -> "Teslimat başarıyla tamamlandı.";
-            case "HASARLI" -> "Hasarlı gönderi bildirimi oluşturuldu.";
+            case "TESLIM_EDILDI" -> "Gönderi başarıyla teslim edildi.";
+            case "HASARLI" -> "Hasarlı gönderi bildirimi kaydedildi.";
             case "IADE" -> "Gönderi iade sürecine alındı.";
             case "SUBEDE" -> "Gönderi şubeye kabul edildi.";
             case "YOLDA" -> "Gönderi yola çıkarıldı.";

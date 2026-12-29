@@ -62,12 +62,6 @@
                         <td class="text-end small text-muted">Kampanya / Telafi</td>
                         <td class="text-end fw-bold text-success" th:text="'-' + ${#numbers.formatDecimal(fatura.indirimTutari, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
                     </tr>
-                    <tr th:if="${fatura.sigortaBedeli.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
-                        <td>Kargo Sigorta Güvencesi</td>
-                        <td class="text-end small text-muted" th:if="${sigorta != null}"
-                            th:text="'Beyan Değeri: ' + ${#numbers.formatDecimal(sigorta.beyanEdilenDeger, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
-                        <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(fatura.sigortaBedeli, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
-                    </tr>
                     </tbody>
                 </table>
 

@@ -12,7 +12,6 @@ public class Fatura {
     private BigDecimal mesafeKm;
     private BigDecimal araTutar;
     private BigDecimal indirimTutari;
-    private BigDecimal sigortaBedeli;
     private BigDecimal toplamTutar;
     private LocalDateTime kesimTarihi;
 
@@ -32,8 +31,6 @@ public class Fatura {
     public void setAraTutar(BigDecimal araTutar) { this.araTutar = araTutar; }
     public BigDecimal getIndirimTutari() { return indirimTutari; }
     public void setIndirimTutari(BigDecimal indirimTutari) { this.indirimTutari = indirimTutari; }
-    public BigDecimal getSigortaBedeli() { return sigortaBedeli; }
-    public void setSigortaBedeli(BigDecimal sigortaBedeli) { this.sigortaBedeli = sigortaBedeli; }
     public BigDecimal getToplamTutar() { return toplamTutar; }
     public void setToplamTutar(BigDecimal toplamTutar) { this.toplamTutar = toplamTutar; }
     public LocalDateTime getKesimTarihi() { return kesimTarihi; }

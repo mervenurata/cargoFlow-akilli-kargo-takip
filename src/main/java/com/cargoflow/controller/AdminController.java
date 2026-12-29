@@ -99,7 +99,17 @@ public class AdminController {
                                        RedirectAttributes ra) {
         try {
             shipmentService.updateStatus(id, yeniDurum, aciklama, SecurityUtils.getCurrentUser());
-            ra.addFlashAttribute("basariMesaj", "Gönderi durumu başarıyla güncellendi.");
+            String mesaj = switch (yeniDurum) {
+                case "SUBEDE" -> "Gönderi şubeye kabul edildi.";
+                case "YOLDA" -> "Gönderi yola çıkarıldı.";
+                case "DAGITIMDA" -> "Gönderi başarıyla dağıtıma çıkarıldı.";
+                case "TESLIM_EDILDI" -> "Gönderi başarıyla teslim edildi.";
+                case "HASARLI" -> "Hasarlı gönderi bildirimi kaydedildi.";
+                case "IADE" -> "Gönderi iade sürecine alındı.";
+                case "IPTAL" -> "Gönderi iptal edildi.";
+                default -> "Gönderi durumu başarıyla güncellendi.";
+            };
+            ra.addFlashAttribute("basariMesaj", mesaj);
         } catch (BusinessException ex) {
             ra.addFlashAttribute("hataMesaj", ex.getMessage());
         }

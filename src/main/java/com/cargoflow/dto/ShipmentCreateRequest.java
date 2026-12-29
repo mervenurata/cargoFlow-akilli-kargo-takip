@@ -73,12 +73,7 @@ public class ShipmentCreateRequest {
     // Akıllı dolap teslimat alanı
     private Long dolapId;
 
-    // Sigorta ve kupon
-    private boolean sigortaSecildi;
-
-    @DecimalMin(value = "0.00", message = "Beyan edilen paket değeri negatif olamaz.")
-    private BigDecimal beyanEdilenDeger = BigDecimal.ZERO;
-
+    // Kupon
     private String kuponKodu;
 
     public String getAliciAd() { return aliciAd; }
@@ -119,10 +114,6 @@ public class ShipmentCreateRequest {
     public void setYeniAdresPostaKodu(String yeniAdresPostaKodu) { this.yeniAdresPostaKodu = yeniAdresPostaKodu; }
     public Long getDolapId() { return dolapId; }
     public void setDolapId(Long dolapId) { this.dolapId = dolapId; }
-    public boolean isSigortaSecildi() { return sigortaSecildi; }
-    public void setSigortaSecildi(boolean sigortaSecildi) { this.sigortaSecildi = sigortaSecildi; }
-    public BigDecimal getBeyanEdilenDeger() { return beyanEdilenDeger; }
-    public void setBeyanEdilenDeger(BigDecimal beyanEdilenDeger) { this.beyanEdilenDeger = beyanEdilenDeger; }
     public String getKuponKodu() { return kuponKodu; }
     public void setKuponKodu(String kuponKodu) { this.kuponKodu = kuponKodu; }
 }

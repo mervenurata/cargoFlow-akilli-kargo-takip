@@ -69,7 +69,6 @@ public class ShipmentRepository {
         Timestamp tt = rs.getTimestamp("teslim_tarihi");
         if (tt != null) g.setTeslimTarihi(tt.toLocalDateTime());
         g.setGecikmisMi(rs.getBoolean("gecikmis_mi"));
-        g.setSigortaliMi(rs.getBoolean("sigortali_mi"));
         g.setDegerlendirildiMi(rs.getBoolean("degerlendirildi_mi"));
         return g;
     };
@@ -86,7 +85,6 @@ public class ShipmentRepository {
                    COALESCE(uk.ad || ' ' || uk.soyad, 'Atama Bekliyor') AS kurye_ad_soyad,
                    d.dolap_adi,
                    (g.durum NOT IN ('TESLIM_EDILDI', 'IPTAL', 'IADE') AND g.tahmini_teslim_tarihi < CURRENT_TIMESTAMP) AS gecikmis_mi,
-                   EXISTS (SELECT 1 FROM sigorta sg WHERE sg.gonderi_id = g.gonderi_id) AS sigortali_mi,
                    EXISTS (SELECT 1 FROM degerlendirme dg WHERE dg.gonderi_id = g.gonderi_id) AS degerlendirildi_mi
             FROM gonderi g
             JOIN kullanici ug ON ug.kullanici_id = g.gonderen_id
@@ -112,10 +110,9 @@ public class ShipmentRepository {
      */
     public PricePreviewResponse callPricePreview(Long kullaniciId, Long cikisSubeId, Long varisSubeId,
                                                  BigDecimal enCm, BigDecimal boyCm, BigDecimal yukseklikCm,
-                                                 BigDecimal agirlikKg, String oncelik, boolean sigortaSecildi,
-                                                 BigDecimal beyanEdilenDeger, String kuponKodu) {
+                                                 BigDecimal agirlikKg, String oncelik, String kuponKodu) {
         return jdbc.queryForObject(
-                "SELECT * FROM fn_ucret_onizle(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "SELECT * FROM fn_ucret_onizle(?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (rs, n) -> {
                     Timestamp ts = rs.getTimestamp("tahmini_teslim");
                     return new PricePreviewResponse(
@@ -125,7 +122,6 @@ public class ShipmentRepository {
                             rs.getBigDecimal("mesafe_km"),
                             rs.getBigDecimal("ara_tutar"),
                             rs.getBigDecimal("indirim_tutari"),
-                            rs.getBigDecimal("sigorta_bedeli"),
                             rs.getBigDecimal("toplam_tutar"),
                             rs.getString("goz_boyutu"),
                             ts != null ? ts.toLocalDateTime() : null,
@@ -134,9 +130,7 @@ public class ShipmentRepository {
                     );
                 },
                 kullaniciId, cikisSubeId, varisSubeId, enCm, boyCm, yukseklikCm,
-                agirlikKg, oncelik, sigortaSecildi,
-                beyanEdilenDeger != null ? beyanEdilenDeger : BigDecimal.ZERO,
-                kuponKodu
+                agirlikKg, oncelik, kuponKodu
         );
     }
 
@@ -145,7 +139,7 @@ public class ShipmentRepository {
      */
     public ShipmentCreateResult callCreateShipment(Long gonderenId, ShipmentCreateRequest req, Long aliciAdresId) {
         return jdbc.execute((ConnectionCallback<ShipmentCreateResult>) con -> {
-            String call = "CALL sp_gonderi_olustur(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            String call = "CALL sp_gonderi_olustur(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             try (CallableStatement cs = con.prepareCall(call)) {
                 cs.setLong(1, gonderenId);
                 cs.setString(2, req.getAliciAd());
@@ -177,28 +171,26 @@ public class ShipmentRepository {
                 } else {
                     cs.setNull(16, Types.BIGINT);
                 }
-                cs.setBoolean(17, req.isSigortaSecildi());
-                cs.setBigDecimal(18, req.getBeyanEdilenDeger() != null ? req.getBeyanEdilenDeger() : BigDecimal.ZERO);
                 if (req.getKuponKodu() != null && !req.getKuponKodu().isBlank()) {
-                    cs.setString(19, req.getKuponKodu().trim());
+                    cs.setString(17, req.getKuponKodu().trim());
                 } else {
-                    cs.setNull(19, Types.VARCHAR);
+                    cs.setNull(17, Types.VARCHAR);
                 }
 
-                cs.registerOutParameter(20, Types.BIGINT);
+                cs.registerOutParameter(18, Types.BIGINT);
+                cs.registerOutParameter(19, Types.VARCHAR);
+                cs.registerOutParameter(20, Types.NUMERIC);
                 cs.registerOutParameter(21, Types.VARCHAR);
-                cs.registerOutParameter(22, Types.NUMERIC);
-                cs.registerOutParameter(23, Types.VARCHAR);
-                cs.registerOutParameter(24, Types.BIGINT);
+                cs.registerOutParameter(22, Types.BIGINT);
                 cs.execute();
 
-                long kuryeId = cs.getLong(24);
+                long kuryeId = cs.getLong(22);
                 Long assignedCourier = cs.wasNull() ? null : kuryeId;
                 return new ShipmentCreateResult(
-                        cs.getLong(20),
+                        cs.getLong(18),
+                        cs.getString(19),
+                        cs.getBigDecimal(20),
                         cs.getString(21),
-                        cs.getBigDecimal(22),
-                        cs.getString(23),
                         assignedCourier
                 );
             }
@@ -388,7 +380,6 @@ public class ShipmentRepository {
                     f.setMesafeKm(rs.getBigDecimal("mesafe_km"));
                     f.setAraTutar(rs.getBigDecimal("ara_tutar"));
                     f.setIndirimTutari(rs.getBigDecimal("indirim_tutari"));
-                    f.setSigortaBedeli(rs.getBigDecimal("sigorta_bedeli"));
                     f.setToplamTutar(rs.getBigDecimal("toplam_tutar"));
                     Timestamp ts = rs.getTimestamp("kesim_tarihi");
                     if (ts != null) f.setKesimTarihi(ts.toLocalDateTime());
@@ -421,98 +412,6 @@ public class ShipmentRepository {
             if (ot != null) k.setOlusturmaTarihi(ot.toLocalDateTime());
             return k;
         }, kullaniciId);
-    }
-
-    public Optional<Sigorta> findInsuranceByShipmentId(Long gonderiId) {
-        List<Sigorta> list = jdbc.query(
-                "SELECT * FROM sigorta WHERE gonderi_id = ?",
-                (rs, n) -> {
-                    Sigorta s = new Sigorta();
-                    s.setSigortaId(rs.getLong("sigorta_id"));
-                    s.setGonderiId(rs.getLong("gonderi_id"));
-                    s.setBeyanEdilenDeger(rs.getBigDecimal("beyan_edilen_deger"));
-                    s.setSigortaBedeli(rs.getBigDecimal("sigorta_bedeli"));
-                    Timestamp ts = rs.getTimestamp("kapsam_baslangic");
-                    if (ts != null) s.setKapsamBaslangic(ts.toLocalDateTime());
-                    return s;
-                },
-                gonderiId
-        );
-        return list.stream().findFirst();
-    }
-
-    public List<TazminatTalebi> findAllClaims(String durum) {
-        String base = """
-                SELECT t.*, g.takip_no, s.beyan_edilen_deger, s.sigorta_bedeli,
-                       u.ad || ' ' || u.soyad AS musteri_ad_soyad
-                FROM tazminat_talebi t
-                JOIN gonderi g ON g.gonderi_id = t.gonderi_id
-                JOIN sigorta s ON s.sigorta_id = t.sigorta_id
-                JOIN kullanici u ON u.kullanici_id = g.gonderen_id
-                """;
-        RowMapper<TazminatTalebi> mapper = (rs, n) -> {
-            TazminatTalebi t = new TazminatTalebi();
-            t.setTalepId(rs.getLong("talep_id"));
-            t.setGonderiId(rs.getLong("gonderi_id"));
-            t.setTakipNo(rs.getString("takip_no"));
-            t.setSigortaId(rs.getLong("sigorta_id"));
-            t.setMusteriAdSoyad(rs.getString("musteri_ad_soyad"));
-            t.setBeyanEdilenDeger(rs.getBigDecimal("beyan_edilen_deger"));
-            t.setSigortaBedeli(rs.getBigDecimal("sigorta_bedeli"));
-            t.setTalepTutari(rs.getBigDecimal("talep_tutari"));
-            t.setDurum(rs.getString("durum"));
-            Timestamp ot = rs.getTimestamp("olusturma_zamani");
-            if (ot != null) t.setOlusturmaZamani(ot.toLocalDateTime());
-            Timestamp kt = rs.getTimestamp("karar_zamani");
-            if (kt != null) t.setKararZamani(kt.toLocalDateTime());
-            t.setAciklama(rs.getString("aciklama"));
-            return t;
-        };
-        if (durum != null && !durum.isBlank()) {
-            return jdbc.query(base + " WHERE t.durum = ? ORDER BY t.olusturma_zamani DESC", mapper, durum);
-        }
-        return jdbc.query(base + " ORDER BY t.olusturma_zamani DESC", mapper);
-    }
-
-    public Optional<TazminatTalebi> findClaimByShipmentId(Long gonderiId) {
-        List<TazminatTalebi> list = jdbc.query(
-                """
-                SELECT t.*, g.takip_no, s.beyan_edilen_deger, s.sigorta_bedeli,
-                       u.ad || ' ' || u.soyad AS musteri_ad_soyad
-                FROM tazminat_talebi t
-                JOIN gonderi g ON g.gonderi_id = t.gonderi_id
-                JOIN sigorta s ON s.sigorta_id = t.sigorta_id
-                JOIN kullanici u ON u.kullanici_id = g.gonderen_id
-                WHERE t.gonderi_id = ?
-                """,
-                (rs, n) -> {
-                    TazminatTalebi t = new TazminatTalebi();
-                    t.setTalepId(rs.getLong("talep_id"));
-                    t.setGonderiId(rs.getLong("gonderi_id"));
-                    t.setTakipNo(rs.getString("takip_no"));
-                    t.setSigortaId(rs.getLong("sigorta_id"));
-                    t.setMusteriAdSoyad(rs.getString("musteri_ad_soyad"));
-                    t.setBeyanEdilenDeger(rs.getBigDecimal("beyan_edilen_deger"));
-                    t.setSigortaBedeli(rs.getBigDecimal("sigorta_bedeli"));
-                    t.setTalepTutari(rs.getBigDecimal("talep_tutari"));
-                    t.setDurum(rs.getString("durum"));
-                    Timestamp ot = rs.getTimestamp("olusturma_zamani");
-                    if (ot != null) t.setOlusturmaZamani(ot.toLocalDateTime());
-                    Timestamp kt = rs.getTimestamp("karar_zamani");
-                    if (kt != null) t.setKararZamani(kt.toLocalDateTime());
-                    t.setAciklama(rs.getString("aciklama"));
-                    return t;
-                },
-                gonderiId
-        );
-        return list.stream().findFirst();
-    }
-
-    public void updateClaimDecision(Long talepId, String karar, String aciklama) {
-        jdbc.update(
-                "UPDATE tazminat_talebi SET durum = ?, karar_zamani = CURRENT_TIMESTAMP, aciklama = ? WHERE talep_id = ?",
-                karar, aciklama != null && !aciklama.isBlank() ? aciklama.trim() : "Yönetici kararı kaydedildi.", talepId
-        );
     }
 
     public void insertEvaluation(Long gonderiId, Long kuryeId, Long musteriId, int puan,

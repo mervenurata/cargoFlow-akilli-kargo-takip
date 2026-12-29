@@ -33,10 +33,17 @@
                         </div>
                         <div class="d-flex justify-content-between align-items-center small text-muted">
                             <span>Tamamlanan: <strong th:text="${k.tamamlananTeslimat}"></strong></span>
-                            <form th:action="@{/admin/kuryeler/{id}/sil(id=${k.kuryeId})}" method="post"
-                                  onsubmit="return confirm('Kurye kaydını silmek istediğinize emin misiniz?');" class="m-0">
-                                <button type="submit" class="btn btn-sm btn-link text-danger p-0">Sil</button>
-                            </form>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-sm btn-link text-primary p-0 text-decoration-none"
+                                        th:attr="data-id=${k.kuryeId},data-adsoyad=${k.kuryeAdSoyad},data-sube=${k.subeId},data-bolge=${k.bolgeId},data-arac=${k.aracId},data-kapasite=${k.gunlukKapasite},data-aktif=${k.aktif}"
+                                        onclick="editCourier(this)">
+                                    <i class="bi bi-pencil-square me-1"></i>Düzenle
+                                </button>
+                                <form th:action="@{/admin/kuryeler/{id}/sil(id=${k.kuryeId})}" method="post"
+                                      onsubmit="return confirm('Kurye kaydını silmek istediğinize emin misiniz?');" class="m-0">
+                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none">Sil</button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -45,58 +52,71 @@
             <div class="row g-4">
                 <div class="col-lg-5">
                     <div class="cf-card">
-                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-person-plus-fill text-warning me-2"></i>Yeni Kurye Ekle</h6></div>
+                        <div class="cf-card-header d-flex justify-content-between align-items-center">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-person-plus-fill text-warning me-2"></i><span id="courierFormTitle">Yeni Kurye Ekle</span></h6>
+                            <button type="button" id="courierCancelEdit" class="btn btn-sm btn-outline-secondary d-none" onclick="resetCourierForm()">İptal</button>
+                        </div>
                         <div class="cf-card-body">
-                            <form th:action="@{/admin/kuryeler}" th:object="${courierForm}" method="post" data-cf-validate="true">
+                            <div id="courierEditBanner" class="alert alert-info py-2 px-3 small d-none mb-3">
+                                <i class="bi bi-pencil-square me-1"></i>Düzenlenen Kurye: <strong id="courierEditName"></strong>
+                            </div>
+                            <form id="courierCrudForm" th:action="@{/admin/kuryeler}" th:object="${courierForm}" method="post" data-cf-validate="true">
+                                <input type="hidden" th:field="*{kuryeId}" id="courierKuryeId">
                                 <div class="row g-2">
-                                    <div class="col-6">
+                                    <div class="col-6 courier-account-field">
                                         <label class="form-label small">Ad <span class="req-star">*</span></label>
-                                        <input type="text" th:field="*{ad}" class="form-control form-control-sm" required data-validate="nodigits" placeholder="Örn: Mert">
+                                        <input type="text" th:field="*{ad}" id="courierAd" class="form-control form-control-sm" required data-validate="nodigits" placeholder="Örn: Mert">
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 courier-account-field">
                                         <label class="form-label small">Soyad <span class="req-star">*</span></label>
-                                        <input type="text" th:field="*{soyad}" class="form-control form-control-sm" required data-validate="nodigits" placeholder="Örn: Akın">
+                                        <input type="text" th:field="*{soyad}" id="courierSoyad" class="form-control form-control-sm" required data-validate="nodigits" placeholder="Örn: Akın">
                                     </div>
-                                    <div class="col-12">
+                                    <div class="col-12 courier-account-field">
                                         <label class="form-label small">E-posta <span class="req-star">*</span></label>
-                                        <input type="email" th:field="*{email}" class="form-control form-control-sm" required data-validate="email" placeholder="Örn: mert.akin@cargoflow.com">
+                                        <input type="email" th:field="*{email}" id="courierEmail" class="form-control form-control-sm" required data-validate="email" placeholder="Örn: mert.akin@cargoflow.com">
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 courier-account-field">
                                         <label class="form-label small">Telefon <span class="req-star">*</span></label>
-                                        <input type="tel" th:field="*{telefon}" class="form-control form-control-sm" required data-validate="phone" maxlength="15" placeholder="Örn: 532-123-4567">
+                                        <input type="tel" th:field="*{telefon}" id="courierTelefon" class="form-control form-control-sm" required data-validate="phone" maxlength="15" placeholder="Örn: 532-123-4567">
                                         <div class="cf-error-text">Lütfen telefon numaranızı 532-123-4567 formatında giriniz.</div>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 courier-account-field">
                                         <label class="form-label small">Şifre <span class="req-star">*</span></label>
-                                        <input type="password" th:field="*{sifre}" class="form-control form-control-sm" required data-validate="password" placeholder="En az 8 karakter">
+                                        <input type="password" th:field="*{sifre}" id="courierSifre" class="form-control form-control-sm" required data-validate="password" placeholder="En az 8 karakter">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label small">Şube <span class="req-star">*</span></label>
-                                        <select th:field="*{subeId}" class="form-select form-select-sm" required>
+                                        <select th:field="*{subeId}" id="courierSubeId" class="form-select form-select-sm" required>
                                             <option value="">Seçiniz...</option>
                                             <option th:each="s : ${subeler}" th:value="${s.subeId}" th:text="${s.subeAdi}"></option>
                                         </select>
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label small">Bölge <span class="req-star">*</span></label>
-                                        <select th:field="*{bolgeId}" class="form-select form-select-sm" required>
+                                        <select th:field="*{bolgeId}" id="courierBolgeId" class="form-select form-select-sm" required>
                                             <option value="">Seçiniz...</option>
                                             <option th:each="b : ${bolgeler}" th:value="${b.bolgeId}" th:text="${b.tamAd}"></option>
                                         </select>
                                     </div>
                                     <div class="col-7">
                                         <label class="form-label small">Araç <span class="opt-tag">(İsteğe bağlı)</span></label>
-                                        <select th:field="*{aracId}" class="form-select form-select-sm">
+                                        <select th:field="*{aracId}" id="courierAracId" class="form-select form-select-sm">
                                             <option value="">Araç seçiniz...</option>
                                             <option th:each="a : ${araclar}" th:value="${a.aracId}" th:text="${a.plaka + ' (' + a.tip + ')'}"></option>
                                         </select>
                                     </div>
                                     <div class="col-5">
                                         <label class="form-label small">Günlük Kapasite <span class="req-star">*</span></label>
-                                        <input type="number" th:field="*{gunlukKapasite}" min="1" max="200" class="form-control form-control-sm" required placeholder="Örn: 15">
+                                        <input type="number" th:field="*{gunlukKapasite}" id="courierKapasite" min="1" max="200" class="form-control form-control-sm" required placeholder="Örn: 15">
+                                    </div>
+                                    <div class="col-12 mt-2 d-none" id="courierAktifGroup">
+                                        <div class="form-check form-switch">
+                                            <input type="checkbox" th:field="*{aktif}" id="courierAktif" class="form-check-input">
+                                            <label for="courierAktif" class="form-check-label small fw-semibold">Kurye Aktif</label>
+                                        </div>
                                     </div>
                                 </div>
-                                <button type="submit" class="btn btn-cf-primary w-100 mt-3">Kuryeyi Kaydet</button>
+                                <button type="submit" id="courierSubmitBtn" class="btn btn-cf-primary w-100 mt-3">Kuryeyi Kaydet</button>
                             </form>
                         </div>
                     </div>
@@ -124,5 +144,53 @@
     </div>
 </div>
 <div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+const courierAccountInputs = ['courierAd', 'courierSoyad', 'courierEmail', 'courierTelefon', 'courierSifre'];
+function editCourier(btn) {
+    document.getElementById('courierKuryeId').value = btn.dataset.id || '';
+    document.getElementById('courierSubeId').value = btn.dataset.sube || '';
+    document.getElementById('courierBolgeId').value = btn.dataset.bolge || '';
+    document.getElementById('courierAracId').value = btn.dataset.arac || '';
+    document.getElementById('courierKapasite').value = btn.dataset.kapasite || '15';
+    document.getElementById('courierAktif').checked = btn.dataset.aktif === 'true';
+
+    document.querySelectorAll('.courier-account-field').forEach(el => el.classList.add('d-none'));
+    courierAccountInputs.forEach(id => {
+        const inp = document.getElementById(id);
+        if (inp) {
+            inp.removeAttribute('required');
+            inp.disabled = true;
+        }
+    });
+
+    document.getElementById('courierEditName').textContent = btn.dataset.adsoyad || '';
+    document.getElementById('courierEditBanner').classList.remove('d-none');
+    document.getElementById('courierAktifGroup').classList.remove('d-none');
+    document.getElementById('courierFormTitle').textContent = 'Kurye Bilgilerini Güncelle';
+    document.getElementById('courierSubmitBtn').textContent = 'Değişiklikleri Kaydet';
+    document.getElementById('courierCancelEdit').classList.remove('d-none');
+    document.getElementById('courierCrudForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function resetCourierForm() {
+    document.getElementById('courierCrudForm').reset();
+    document.getElementById('courierKuryeId').value = '';
+    document.getElementById('courierAktif').checked = true;
+
+    document.querySelectorAll('.courier-account-field').forEach(el => el.classList.remove('d-none'));
+    courierAccountInputs.forEach(id => {
+        const inp = document.getElementById(id);
+        if (inp) {
+            inp.setAttribute('required', 'required');
+            inp.disabled = false;
+        }
+    });
+
+    document.getElementById('courierEditBanner').classList.add('d-none');
+    document.getElementById('courierAktifGroup').classList.add('d-none');
+    document.getElementById('courierFormTitle').textContent = 'Yeni Kurye Ekle';
+    document.getElementById('courierSubmitBtn').textContent = 'Kuryeyi Kaydet';
+    document.getElementById('courierCancelEdit').classList.add('d-none');
+}
+</script>
 </body>
 </html>

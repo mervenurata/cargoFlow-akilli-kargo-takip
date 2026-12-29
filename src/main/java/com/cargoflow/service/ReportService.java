@@ -90,14 +90,6 @@ public class ReportService {
         return reportRepository.reportCouponDetails();
     }
 
-    public List<Map<String, Object>> getCompensationClaimsReport(String durum) {
-        return reportRepository.reportCompensationClaims(durum);
-    }
-
-    public Map<String, Object> getCompensationSummaryReport() {
-        return reportRepository.reportCompensationSummary();
-    }
-
     public byte[] exportReportCsv(String tip, LocalDate baslangic, LocalDate bitis, Long subeId, Long kuryeId, String durum, String arama) {
         return switch (tip) {
             case "sube-gelir" -> CsvExportUtil.toCsv(

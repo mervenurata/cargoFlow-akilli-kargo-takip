@@ -11,7 +11,6 @@ DECLARE
     v_desi       NUMERIC;
     v_baz        NUMERIC;
     v_ucret      NUMERIC;
-    v_sigorta    NUMERIC;
     v_goz        VARCHAR;
     v_gid        BIGINT;
     v_takip      VARCHAR;
@@ -25,7 +24,6 @@ DECLARE
     v_hata_alindi BOOLEAN;
     v_kupon_say1  INTEGER;
     v_kupon_say2  INTEGER;
-    v_tazminat_say INTEGER;
     v_log_say1    INTEGER;
     v_log_say2    INTEGER;
 BEGIN
@@ -51,13 +49,10 @@ BEGIN
     ASSERT v_hata_alindi, 'TEST 3 BAŞARISIZ: Negatif ölçü reddedilmedi!';
     RAISE NOTICE '[PASS] Test 3: Negatif paket ölçüsü engellendi.';
 
-    -- TEST 4: Mesafeye göre ücret ve sigorta hesabı
+    -- TEST 4: Mesafeye göre ücret hesabı
     v_ucret := fn_ucret_hesapla(20.00, 450.00);
     ASSERT v_ucret > 0, 'TEST 4 BAŞARISIZ: Ücret pozitif olmalı!';
-    v_sigorta := fn_sigorta_bedeli(2500.00);
-    ASSERT v_sigorta = 50.00, FORMAT('TEST 4 BAŞARISIZ: Beklenen sigorta 50.00, gelen %s', v_sigorta);
-    ASSERT fn_sigorta_bedeli(500.00) = 0.00, 'TEST 4 BAŞARISIZ: 1000 TL altı sigorta 0 olmalı!';
-    RAISE NOTICE '[PASS] Test 4: Ücret = % TL, Sigorta(2500 TL) = % TL', v_ucret, v_sigorta;
+    RAISE NOTICE '[PASS] Test 4: Ücret = % TL', v_ucret;
 
     -- TEST 5: Göz boyutu belirleme
     ASSERT fn_goz_boyutu_belirle(3.5) = 'KUCUK';
@@ -71,14 +66,12 @@ BEGIN
 
     CALL sp_gonderi_olustur(
         13, 'Test Alıcı', '532-999-8877', 'test@example.com', NULL, 2, 1,
-        20, 20, 15, 1.0, 'Test kitap paketi', 'Test notu', 'STANDART', 'DOLAP', 1,
-        TRUE, 2000.00, NULL,
+        20, 20, 15, 1.0, 'Test kitap paketi', 'Test notu', 'STANDART', 'DOLAP', 1, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
 
     ASSERT v_gid IS NOT NULL AND v_takip IS NOT NULL AND v_pin ~ '^[0-9]{6}$', 'TEST 6 BAŞARISIZ: Gönderi veya PIN oluşmadı!';
     ASSERT EXISTS (SELECT 1 FROM fatura WHERE gonderi_id = v_gid), 'TEST 6 BAŞARISIZ: Fatura oluşmadı!';
-    ASSERT EXISTS (SELECT 1 FROM sigorta WHERE gonderi_id = v_gid), 'TEST 6 BAŞARISIZ: Sigorta oluşmadı!';
     ASSERT EXISTS (SELECT 1 FROM gonderi_hareket WHERE gonderi_id = v_gid AND yeni_durum = 'HAZIRLANDI'), 'TEST 6 BAŞARISIZ: İlk hareket oluşmadı!';
 
     SELECT bos_goz INTO v_bos_sonra FROM dolap_goz_kapasite WHERE dolap_id = 1 AND goz_boyutu = 'KUCUK';
@@ -86,7 +79,7 @@ BEGIN
 
     SELECT COUNT(*) INTO v_log_say2 FROM islem_log;
     ASSERT v_log_say2 > v_log_say1, 'TEST 6 BAŞARISIZ: Audit log oluşmadı!';
-    RAISE NOTICE '[PASS] Test 6: Gönderi %, Fatura, Sigorta, Dolap PIN, Kurye (%) ve Audit Log oluşturuldu.', v_takip, v_kurye_id;
+    RAISE NOTICE '[PASS] Test 6: Gönderi %, Fatura, Dolap PIN, Kurye (%) ve Audit Log oluşturuldu.', v_takip, v_kurye_id;
 
     -- TEST 7: Geçersiz durum geçişi engeli (HAZIRLANDI -> TESLIM_EDILDI)
     v_hata_alindi := FALSE;
@@ -152,8 +145,7 @@ BEGIN
     SELECT COUNT(*) INTO v_kupon_say1 FROM kupon WHERE kullanici_id = 13;
     CALL sp_gonderi_olustur(
         13, 'Gecikme Test', '532-111-2233', NULL, 1, 2, 1,
-        20, 20, 20, 2.0, 'SLA Test Paketi', NULL, 'STANDART', 'ADRES', NULL,
-        FALSE, 0, NULL,
+        20, 20, 20, 2.0, 'SLA Test Paketi', NULL, 'STANDART', 'ADRES', NULL, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     UPDATE gonderi SET tahmini_teslim_tarihi = CURRENT_TIMESTAMP - INTERVAL '10 hours' WHERE gonderi_id = v_gid;
@@ -167,26 +159,22 @@ BEGIN
     ASSERT v_kupon_say2 = v_kupon_say1 + 1, 'TEST 11 BAŞARISIZ: Otomatik %15 gecikme kuponu oluşmadı!';
     RAISE NOTICE '[PASS] Test 11: Gecikmeli teslimatta gecikme_log ve %%15 indirim kuponu otomatik oluştu.';
 
-    -- TEST 12: Sigortalı gönderi HASARLI -> Otomatik tazminat talebi
+    -- TEST 12: Hasarlı gönderi durum geçişi
     CALL sp_gonderi_olustur(
         13, 'Hasar Test', '532-444-5566', NULL, 1, 2, 1,
-        25, 25, 20, 2.0, 'Kırılacak elektronik', NULL, 'STANDART', 'ADRES', NULL,
-        TRUE, 3000.00, NULL,
+        25, 25, 20, 2.0, 'Kırılacak elektronik', NULL, 'STANDART', 'ADRES', NULL, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     CALL sp_durum_guncelle(v_gid, 'SUBEDE', 2, 'Şube');
     CALL sp_durum_guncelle(v_gid, 'YOLDA', 2, 'Yolda');
     CALL sp_durum_guncelle(v_gid, 'HASARLI', 1, 'Hasarlı bildirim');
-
-    SELECT COUNT(*) INTO v_tazminat_say FROM tazminat_talebi WHERE gonderi_id = v_gid;
-    ASSERT v_tazminat_say = 1, 'TEST 12 BAŞARISIZ: Otomatik tazminat talebi oluşmadı!';
-    RAISE NOTICE '[PASS] Test 12: Sigortalı gönderi HASARLI olduğunda otomatik tazminat talebi açıldı.';
+    ASSERT (SELECT durum FROM gonderi WHERE gonderi_id = v_gid) = 'HASARLI', 'TEST 12 BAŞARISIZ: HASARLI durumu kaydedilmedi!';
+    RAISE NOTICE '[PASS] Test 12: Hasarlı gönderi durum geçişi doğrulandı.';
 
     -- TEST 13: Gönderi iptali ve kurye yükü iadesi
     CALL sp_gonderi_olustur(
         13, 'İptal Test', '532-777-8899', NULL, 1, 2, 1,
-        20, 20, 15, 1.0, 'İptal edilecek paket', NULL, 'STANDART', 'ADRES', NULL,
-        FALSE, 0, NULL,
+        20, 20, 15, 1.0, 'İptal edilecek paket', NULL, 'STANDART', 'ADRES', NULL, NULL,
         v_gid, v_takip, v_tutar, v_pin, v_kurye_id
     );
     SELECT mevcut_yuk INTO v_yuk_once FROM kurye WHERE kurye_id = v_kurye_id;
@@ -202,8 +190,7 @@ BEGIN
         BEGIN
             CALL sp_gonderi_olustur(
                 13, 'Kapasite Test', '532-666-7788', NULL, 1, 2, 1,
-                20, 20, 15, 1.0, 'Kapasite testi', NULL, 'STANDART', 'ADRES', NULL,
-                FALSE, 0, NULL,
+                20, 20, 15, 1.0, 'Kapasite testi', NULL, 'STANDART', 'ADRES', NULL, NULL,
                 v_gid, v_takip, v_tutar, v_pin, v_kurye_id
             );
             CALL sp_kurye_ata(v_gid, 1, v_kurye_id, v_takip);

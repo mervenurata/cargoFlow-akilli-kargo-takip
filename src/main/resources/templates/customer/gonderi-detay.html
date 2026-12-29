@@ -155,29 +155,6 @@
                         </div>
                     </div>
 
-                    <!-- Sigorta & Tazminat Durumu -->
-                    <div th:if="${sigorta != null}" class="cf-card mb-4">
-                        <div class="cf-card-header">
-                            <h6 class="fw-bold mb-0"><i class="bi bi-shield-check text-success me-2"></i>Kargo Sigortası ve Tazminat</h6>
-                            <span th:if="${tazminat != null}" class="cf-badge" th:classappend="${@statusUtil.badgeClass(tazminat.durum)}"
-                                  th:text="'Tazminat: ' + ${@statusUtil.label(tazminat.durum)}"></span>
-                        </div>
-                        <div class="cf-card-body small">
-                            <div class="d-flex justify-content-between py-1">
-                                <span class="text-muted">Beyan Edilen Değer</span>
-                                <strong th:text="${#numbers.formatDecimal(sigorta.beyanEdilenDeger, 1, 'POINT', 2, 'COMMA') + ' TL'}"></strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1">
-                                <span class="text-muted">Sigorta Bedeli</span>
-                                <strong th:text="${#numbers.formatDecimal(sigorta.sigortaBedeli, 1, 'POINT', 2, 'COMMA') + ' TL'}"></strong>
-                            </div>
-                            <div th:if="${tazminat != null}" class="mt-2 pt-2 border-top">
-                                <div class="fw-semibold">Tazminat Talebi (#<span th:text="${tazminat.talepId}"></span>)</div>
-                                <div class="text-muted" th:text="${tazminat.aciklama}"></div>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- Gönderi & Paket Bilgileri -->
                     <div class="cf-card">
                         <div class="cf-card-header"><h6 class="fw-bold mb-0">Gönderi ve Paket Detayları</h6></div>

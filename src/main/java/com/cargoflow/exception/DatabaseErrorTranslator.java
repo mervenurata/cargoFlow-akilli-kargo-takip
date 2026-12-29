@@ -86,9 +86,6 @@ public class DatabaseErrorTranslator {
         if (raw.contains("DEGERLENDIRME_YETKISIZ")) {
             return new BusinessException("Yalnızca kendi gönderiniz için değerlendirme yapabilirsiniz.");
         }
-        if (raw.contains("SIGORTA_ESIK_HATASI")) {
-            return new BusinessException("Kargo sigortası 1.000 TL ve üzeri beyan edilen paket değerleri için düzenlenebilir.");
-        }
         if (raw.contains("AYNI_SUBE_HATASI")) {
             return new BusinessException("Çıkış ve varış şubesi birbirinden farklı olmalıdır.");
         }

@@ -94,20 +94,17 @@
                 return;
             }
 
-            // Doğru PIN! Dolap kapağı açılma animasyonunu çalıştır
+            // Doğru PIN! Animasyon olmadan standart teslim edildi mesajını göster.
             if (pinInput) {
                 pinInput.classList.remove('cf-field-invalid');
                 pinInput.classList.add('cf-field-valid');
             }
-            if (doorPreview) {
-                doorPreview.classList.add('door-opening');
-            }
             if (feedback) {
-                feedback.className = 'small text-success mt-2 fw-bold cf-check-pop';
-                feedback.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + data.mesaj;
+                feedback.className = 'small text-success mt-2 fw-bold';
+                feedback.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + (data.mesaj || 'Gönderi başarıyla teslim edildi.');
             }
-            window.cfToast(data.mesaj, 'success');
-            setTimeout(() => window.location.reload(), 1800);
+            window.cfToast(data.mesaj || 'Gönderi başarıyla teslim edildi.', 'success');
+            setTimeout(() => window.location.reload(), 1100);
         } catch (err) {
             window.cfToast('İşlem sırasında bir hata oluştu.', 'error');
             if (btn) {

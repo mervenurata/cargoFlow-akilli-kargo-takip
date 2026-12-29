@@ -40,9 +40,9 @@
                 return;
             }
 
-            // Backend işlemi başarılı! Şimdi animasyonlu rota penceresini aç ve oynat.
-            window.cfToast(data.mesaj || 'Gönderi dağıtıma çıkarıldı!', 'success');
-            openRouteAnimationModal(cikisSube, varisSube, takipNo);
+            // Backend işlemi başarılı! Animasyon penceresi açmadan standart bildirim göster ve ekranı güncelle.
+            window.cfToast(data.mesaj || 'Gönderi başarıyla dağıtıma çıkarıldı.', 'success');
+            setTimeout(() => window.location.reload(), 1000);
 
         } catch (err) {
             window.cfToast('Bağlantı sırasında bir sorun oluştu. Lütfen tekrar deneyiniz.', 'error');
@@ -52,53 +52,4 @@
             }
         }
     };
-
-    function openRouteAnimationModal(cikis, varis, takipNo) {
-        const modalEl = document.getElementById('dispatchRouteModal');
-        if (!modalEl) {
-            setTimeout(() => window.location.reload(), 900);
-            return;
-        }
-        const elCikis = modalEl.querySelector('#routeOriginLabel');
-        const elVaris = modalEl.querySelector('#routeDestLabel');
-        const elTakip = modalEl.querySelector('#routeTrackLabel');
-        const motor = modalEl.querySelector('#animatedMotoGroup');
-        const progressText = modalEl.querySelector('#routeAnimStatus');
-
-        if (elCikis) elCikis.textContent = cikis || 'Çıkış Şubesi';
-        if (elVaris) elVaris.textContent = varis || 'Varış Şubesi';
-        if (elTakip) elTakip.textContent = takipNo || '';
-
-        const modal = new bootstrap.Modal(modalEl);
-        modal.show();
-
-        // SVG kurye motorunu rota boyunca ilerlet (4 aşamalı akıcı simülasyon)
-        if (motor) {
-            motor.style.transition = 'none';
-            motor.setAttribute('transform', 'translate(45, 132)');
-            requestAnimationFrame(() => {
-                setTimeout(() => {
-                    motor.style.transition = 'transform 1.1s ease-in-out';
-                    motor.setAttribute('transform', 'translate(220, 72)');
-                    if (progressText) progressText.textContent = 'Ara transfer noktasından geçiliyor...';
-                }, 250);
-                setTimeout(() => {
-                    motor.style.transition = 'transform 1.2s ease-in-out';
-                    motor.setAttribute('transform', 'translate(415, 128)');
-                    if (progressText) progressText.textContent = 'Varış şubesinden dağıtım bölgesine çıkış yapıldı...';
-                }, 1450);
-                setTimeout(() => {
-                    motor.style.transition = 'transform 1.2s ease-out';
-                    motor.setAttribute('transform', 'translate(575, 86)');
-                    if (progressText) {
-                        progressText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Kurye teslimat adresine doğru yolda! (Teslimat, alıcıya ulaşıldığında ayrıca onaylanacaktır.)';
-                    }
-                }, 2750);
-            });
-        }
-
-        modalEl.addEventListener('hidden.bs.modal', () => {
-            window.location.reload();
-        }, { once: true });
-    }
 })();

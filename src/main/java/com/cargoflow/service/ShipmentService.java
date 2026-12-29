@@ -54,8 +54,7 @@ public class ShipmentService {
 
     public PricePreviewResponse previewPrice(Long kullaniciId, Long cikisSubeId, Long varisSubeId,
                                              BigDecimal enCm, BigDecimal boyCm, BigDecimal yukseklikCm,
-                                             BigDecimal agirlikKg, String oncelik, boolean sigortaSecildi,
-                                             BigDecimal beyanEdilenDeger, String kuponKodu) {
+                                             BigDecimal agirlikKg, String oncelik, String kuponKodu) {
         if (cikisSubeId == null || varisSubeId == null) {
             throw new BusinessException("Lütfen çıkış ve varış şubesini seçiniz.");
         }
@@ -65,7 +64,7 @@ public class ShipmentService {
         try {
             return shipmentRepository.callPricePreview(
                     kullaniciId, cikisSubeId, varisSubeId, enCm, boyCm, yukseklikCm,
-                    agirlikKg, oncelik, sigortaSecildi, beyanEdilenDeger, kuponKodu
+                    agirlikKg, oncelik, kuponKodu
             );
         } catch (DataAccessException ex) {
             throw errorTranslator.translate(ex);
@@ -74,7 +73,7 @@ public class ShipmentService {
 
     /**
      * Yeni gönderiyi tek bir atomik transaction içinde oluşturur.
-     * Adres ekleme, gönderi, fatura, kupon kullanımı, sigorta, dolap rezervasyonu
+     * Adres ekleme, gönderi, fatura, kupon kullanımı, dolap rezervasyonu
      * ve otomatik kurye atamasından herhangi biri başarısız olursa tamamı geri alınır.
      */
     @Transactional
@@ -251,14 +250,6 @@ public class ShipmentService {
         } catch (DataAccessException ex) {
             throw errorTranslator.translate(ex);
         }
-    }
-
-    public Sigorta getInsurance(Long gonderiId) {
-        return shipmentRepository.findInsuranceByShipmentId(gonderiId).orElse(null);
-    }
-
-    public TazminatTalebi getClaim(Long gonderiId) {
-        return shipmentRepository.findClaimByShipmentId(gonderiId).orElse(null);
     }
 
     public Degerlendirme getEvaluation(Long gonderiId) {
