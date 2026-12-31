@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bölge Yönetimi')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Dağıtım Bölgeleri')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="cf-card">
+                        <div class="cf-card-header d-flex justify-content-between align-items-center">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-map-fill text-warning me-2"></i><span id="regionFormTitle">Yeni Bölge Ekle</span></h6>
+                            <button type="button" id="regionCancelEdit" class="btn btn-sm btn-outline-secondary d-none" onclick="resetRegionForm()">İptal</button>
+                        </div>
+                        <div class="cf-card-body">
+                            <form id="regionCrudForm" th:action="@{/admin/bolgeler}" method="post" data-cf-validate="true">
+                                <input type="hidden" name="bolgeId" id="regionBolgeId" value="">
+                                <div class="mb-3">
+                                    <label class="form-label">İl <span class="req-star">*</span></label>
+                                    <input type="text" name="il" id="regionIl" class="form-control" required placeholder="Örn: Ankara">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">İlçe <span class="req-star">*</span></label>
+                                    <input type="text" name="ilce" id="regionIlce" class="form-control" required placeholder="Örn: Çankaya">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Bölge Adı <span class="req-star">*</span></label>
+                                    <input type="text" name="bolgeAdi" id="regionBolgeAdi" class="form-control" required placeholder="Örn: Ankara Çankaya Doğu">
+                                </div>
+                                <button type="submit" id="regionSubmitBtn" class="btn btn-cf-primary w-100">Bölgeyi Kaydet</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="cf-card">
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Bölge Adı</th><th>İl</th><th>İlçe</th><th class="text-end">İşlem</th></tr></thead>
+                                <tbody>
+                                <tr th:each="b : ${bolgeler}">
+                                    <td class="fw-bold" th:text="${b.bolgeAdi}"></td>
+                                    <td th:text="${b.il}"></td>
+                                    <td th:text="${b.ilce}"></td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-primary me-1" title="Düzenle"
+                                                th:attr="data-id=${b.bolgeId},data-il=${b.il},data-ilce=${b.ilce},data-adi=${b.bolgeAdi}"
+                                                onclick="editRegion(this)">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <form th:action="@{/admin/bolgeler/{id}/sil(id=${b.bolgeId})}" method="post" class="d-inline" onsubmit="return confirm('Bölgeyi silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+function editRegion(btn) {
+    document.getElementById('regionBolgeId').value = btn.dataset.id || '';
+    document.getElementById('regionIl').value = btn.dataset.il || '';
+    document.getElementById('regionIlce').value = btn.dataset.ilce || '';
+    document.getElementById('regionBolgeAdi').value = btn.dataset.adi || '';
+    document.getElementById('regionFormTitle').textContent = 'Bölge Bilgilerini Güncelle';
+    document.getElementById('regionSubmitBtn').textContent = 'Değişiklikleri Kaydet';
+    document.getElementById('regionCancelEdit').classList.remove('d-none');
+    document.getElementById('regionCrudForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function resetRegionForm() {
+    document.getElementById('regionCrudForm').reset();
+    document.getElementById('regionBolgeId').value = '';
+    document.getElementById('regionFormTitle').textContent = 'Yeni Bölge Ekle';
+    document.getElementById('regionSubmitBtn').textContent = 'Bölgeyi Kaydet';
+    document.getElementById('regionCancelEdit').classList.add('d-none');
+}
+</script>
+</body>
+</html>

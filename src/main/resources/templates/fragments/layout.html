@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<!-- ORTAK HEAD FRAGMENTİ (Tamamen yerel/çevrimdışı uyumlu varlıklar) -->
+<head th:fragment="head(sayfaBaslik)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}" th:if="${_csrf != null}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" th:if="${_csrf != null}"/>
+    <title th:text="${sayfaBaslik} + ' | CargoFlow'">CargoFlow</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/cargoflow.css}">
+    <link rel="stylesheet" th:href="@{/css/animations.css}">
+</head>
+
+<!-- MÜŞTERİ SIDEBAR -->
+<aside th:fragment="customerSidebar(activeMenu)" id="cfSidebar" class="cf-sidebar">
+    <div class="cf-sidebar-brand">
+        <div class="cf-brand-icon"><i class="bi bi-box-seam-fill"></i></div>
+        <div>
+            <div class="cf-brand-text">Cargo<span>Flow</span></div>
+            <div class="cf-sidebar-subtitle">Müşteri Portalı</div>
+        </div>
+    </div>
+    <nav class="cf-sidebar-nav">
+        <div class="cf-nav-section">Genel</div>
+        <a th:href="@{/musteri/panel}" class="cf-nav-link" th:classappend="${activeMenu == 'panel'} ? 'active'">
+            <i class="bi bi-speedometer2"></i><span>Ana Panel</span>
+        </a>
+        <a th:href="@{/musteri/gonderi-olustur}" class="cf-nav-link" th:classappend="${activeMenu == 'olustur'} ? 'active'">
+            <i class="bi bi-plus-circle-fill"></i><span>Yeni Gönderi Oluştur</span>
+        </a>
+        <a th:href="@{/musteri/gonderiler}" class="cf-nav-link" th:classappend="${activeMenu == 'gonderiler'} ? 'active'">
+            <i class="bi bi-box-seam"></i><span>Gönderilerim</span>
+        </a>
+        <div class="cf-nav-section">Hizmetler</div>
+        <a th:href="@{/musteri/dolaplar}" class="cf-nav-link" th:classappend="${activeMenu == 'dolaplar'} ? 'active'">
+            <i class="bi bi-grid-3x3-gap-fill"></i><span>Akıllı Kargo Dolapları</span>
+        </a>
+        <a th:href="@{/musteri/kuponlar}" class="cf-nav-link" th:classappend="${activeMenu == 'kuponlar'} ? 'active'">
+            <i class="bi bi-ticket-perforated-fill"></i><span>İndirim Kuponlarım</span>
+        </a>
+        <a th:href="@{/musteri/adresler}" class="cf-nav-link" th:classappend="${activeMenu == 'adresler'} ? 'active'">
+            <i class="bi bi-geo-alt-fill"></i><span>Adres Defterim</span>
+        </a>
+        <a th:href="@{/takip}" class="cf-nav-link">
+            <i class="bi bi-search"></i><span>Takip No Sorgula</span>
+        </a>
+    </nav>
+    <div class="cf-sidebar-footer">
+        <i class="bi bi-shield-check text-success me-1"></i>CargoFlow Güvencesi
+    </div>
+</aside>
+
+<!-- KURYE SIDEBAR -->
+<aside th:fragment="courierSidebar(activeMenu)" id="cfSidebar" class="cf-sidebar">
+    <div class="cf-sidebar-brand">
+        <div class="cf-brand-icon"><i class="bi bi-bicycle"></i></div>
+        <div>
+            <div class="cf-brand-text">Cargo<span>Flow</span></div>
+            <div class="cf-sidebar-subtitle">Kurye Operasyon</div>
+        </div>
+    </div>
+    <nav class="cf-sidebar-nav">
+        <div class="cf-nav-section">Dağıtım</div>
+        <a th:href="@{/kurye/panel}" class="cf-nav-link" th:classappend="${activeMenu == 'panel'} ? 'active'">
+            <i class="bi bi-truck"></i><span>Aktif Teslimatlarım</span>
+        </a>
+        <a th:href="@{/kurye/gecmis}" class="cf-nav-link" th:classappend="${activeMenu == 'gecmis'} ? 'active'">
+            <i class="bi bi-clock-history"></i><span>Teslimat Geçmişi</span>
+        </a>
+        <a th:href="@{/kurye/degerlendirmeler}" class="cf-nav-link" th:classappend="${activeMenu == 'degerlendirmeler'} ? 'active'">
+            <i class="bi bi-star-fill"></i><span>Müşteri Puanlarım</span>
+        </a>
+    </nav>
+    <div class="cf-sidebar-footer">
+        <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Hızlı &amp; Güvenli Dağıtım
+    </div>
+</aside>
+
+<!-- YÖNETİCİ SIDEBAR -->
+<aside th:fragment="adminSidebar(activeMenu)" id="cfSidebar" class="cf-sidebar">
+    <div class="cf-sidebar-brand">
+        <div class="cf-brand-icon"><i class="bi bi-boxes"></i></div>
+        <div>
+            <div class="cf-brand-text">Cargo<span>Flow</span></div>
+            <div class="cf-sidebar-subtitle">Yönetim Paneli</div>
+        </div>
+    </div>
+    <nav class="cf-sidebar-nav">
+        <div class="cf-nav-section">Genel Bakış</div>
+        <a th:href="@{/admin/dashboard}" class="cf-nav-link" th:classappend="${activeMenu == 'dashboard'} ? 'active'">
+            <i class="bi bi-grid-1x2-fill"></i><span>Kontrol Paneli</span>
+        </a>
+        <a th:href="@{/admin/gonderiler}" class="cf-nav-link" th:classappend="${activeMenu == 'gonderiler'} ? 'active'">
+            <i class="bi bi-box-seam-fill"></i><span>Gönderi Yönetimi</span>
+        </a>
+        <div class="cf-nav-section">Lojistik Ağı</div>
+        <a th:href="@{/admin/subeler}" class="cf-nav-link" th:classappend="${activeMenu == 'subeler'} ? 'active'">
+            <i class="bi bi-building"></i><span>Şubeler</span>
+        </a>
+        <a th:href="@{/admin/kuryeler}" class="cf-nav-link" th:classappend="${activeMenu == 'kuryeler'} ? 'active'">
+            <i class="bi bi-person-badge-fill"></i><span>Kuryeler</span>
+        </a>
+        <a th:href="@{/admin/araclar}" class="cf-nav-link" th:classappend="${activeMenu == 'araclar'} ? 'active'">
+            <i class="bi bi-truck-front-fill"></i><span>Araç Filosu</span>
+        </a>
+        <a th:href="@{/admin/dolaplar}" class="cf-nav-link" th:classappend="${activeMenu == 'dolaplar'} ? 'active'">
+            <i class="bi bi-grid-3x3-gap-fill"></i><span>Akıllı Dolaplar</span>
+        </a>
+        <a th:href="@{/admin/bolgeler}" class="cf-nav-link" th:classappend="${activeMenu == 'bolgeler'} ? 'active'">
+            <i class="bi bi-map-fill"></i><span>Bölgeler</span>
+        </a>
+        <a th:href="@{/admin/mesafeler}" class="cf-nav-link" th:classappend="${activeMenu == 'mesafeler'} ? 'active'">
+            <i class="bi bi-signpost-split-fill"></i><span>Şube Mesafeleri</span>
+        </a>
+        <a th:href="@{/admin/tarifeler}" class="cf-nav-link" th:classappend="${activeMenu == 'tarifeler'} ? 'active'">
+            <i class="bi bi-tags-fill"></i><span>Fiyat Tarifeleri</span>
+        </a>
+        <div class="cf-nav-section">Analitik &amp; Hesaplar</div>
+        <a th:href="@{/admin/raporlar}" class="cf-nav-link" th:classappend="${activeMenu == 'raporlar'} ? 'active'">
+            <i class="bi bi-bar-chart-line-fill"></i><span>Yönetim Raporları</span>
+        </a>
+        <a th:href="@{/admin/kullanicilar}" class="cf-nav-link" th:classappend="${activeMenu == 'kullanicilar'} ? 'active'">
+            <i class="bi bi-people-fill"></i><span>Kullanıcılar</span>
+        </a>
+        <a th:href="@{/admin/islemler}" class="cf-nav-link" th:classappend="${activeMenu == 'islemler'} ? 'active'">
+            <i class="bi bi-journal-text"></i><span>İşlem Geçmişi</span>
+        </a>
+    </nav>
+    <div class="cf-sidebar-footer">
+        CargoFlow Lojistik Platformu
+    </div>
+</aside>
+
+<!-- ÜST NAVİGASYON ÇUBUĞU -->
+<header th:fragment="topbar(sayfaBaslik)" class="cf-topbar">
+    <div class="d-flex align-items-center gap-3">
+        <button type="button" id="cfMenuToggle" class="btn btn-sm btn-outline-secondary d-lg-none">
+            <i class="bi bi-list fs-5"></i>
+        </button>
+        <h5 class="mb-0 fw-bold" th:text="${sayfaBaslik}">Panel</h5>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <button type="button" id="cfThemeToggle" class="btn btn-sm btn-outline-secondary rounded-circle"
+                style="width:36px;height:36px;" title="Tema Değiştir">
+            <i class="bi bi-moon-stars-fill"></i>
+        </button>
+        <div class="d-none d-sm-flex align-items-center gap-2" th:if="${user != null}">
+            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white"
+                 style="width:36px;height:36px;background:var(--cf-navy);"
+                 th:text="${#strings.substring(user.ad,0,1) + #strings.substring(user.soyad,0,1)}">CF</div>
+            <div class="lh-sm">
+                <div class="fw-semibold small" th:text="${user.adSoyad}">Kullanıcı</div>
+                <div class="text-muted" style="font-size:0.74rem;"
+                     th:text="${user.rol == 'ADMIN' ? 'Şube Yöneticisi' : (user.rol == 'KURYE' ? 'Kurye' : 'Müşteri')}">Rol</div>
+            </div>
+        </div>
+        <form th:action="@{/cikis}" method="post" class="m-0">
+            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Çıkış Yap">
+                <i class="bi bi-box-arrow-right me-1"></i><span class="d-none d-md-inline">Çıkış</span>
+            </button>
+        </form>
+    </div>
+</header>
+
+<!-- FLASH TOAST KANCALARI -->
+<div th:fragment="flashMessages">
+    <div th:if="${basariMesaj != null}" data-cf-flash="success" th:text="${basariMesaj}" style="display:none;"></div>
+    <div th:if="${hataMesaj != null}" data-cf-flash="error" th:text="${hataMesaj}" style="display:none;"></div>
+    <div th:if="${uyariMesaj != null}" data-cf-flash="warning" th:text="${uyariMesaj}" style="display:none;"></div>
+    <div th:if="${bilgiMesaj != null}" data-cf-flash="info" th:text="${bilgiMesaj}" style="display:none;"></div>
+</div>
+
+<!-- ANİMASYONLU KURYE DAĞITIMA ÇIKARMA MODALI -->
+<div th:fragment="dispatchModal" class="modal fade" id="dispatchRouteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 overflow-hidden" style="border-radius:18px;">
+            <div class="modal-header border-0 text-white" style="background:var(--cf-navy);">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0">
+                        <i class="bi bi-send-fill text-warning me-2"></i>Kurye Dağıtım Rotası Başlatıldı
+                    </h5>
+                    <small class="text-white-50">Takip No: <span id="routeTrackLabel" class="text-white fw-semibold"></span></small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="cf-route-stage mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge" style="background:#F08A4B;color:#FFF;"><i class="bi bi-activity me-1"></i>Dağıtım Simülasyonu</span>
+                        <small class="text-white-50">Görsel rota simülasyonudur (canlı GPS verisi kullanılmamaktadır)</small>
+                    </div>
+                    <svg viewBox="0 0 680 210" class="w-100" style="max-height:220px;">
+                        <path d="M 65 150 Q 155 75, 240 90 T 435 145 T 605 100"
+                              fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M 65 150 Q 155 75, 240 90 T 435 145 T 605 100"
+                              fill="none" stroke="#F4A06B" stroke-width="4" stroke-linecap="round" class="cf-dash-animated"/>
+
+                        <circle cx="65" cy="150" r="11" fill="#46B88D" stroke="#FFF" stroke-width="3"/>
+                        <text x="65" y="182" text-anchor="middle" fill="#EFF4F1" font-size="11" font-weight="600" id="routeOriginLabel">Çıkış Şubesi</text>
+
+                        <circle cx="240" cy="90" r="9" fill="#8AC4B1" stroke="#FFF" stroke-width="2.5"/>
+                        <text x="240" y="65" text-anchor="middle" fill="#DCE6E0" font-size="11">Ara Transfer Merkezi</text>
+
+                        <circle cx="435" cy="145" r="11" fill="#F2B866" stroke="#FFF" stroke-width="3"/>
+                        <text x="435" y="177" text-anchor="middle" fill="#EFF4F1" font-size="11" font-weight="600" id="routeDestLabel">Varış Şubesi</text>
+
+                        <circle cx="605" cy="100" r="13" fill="#F08A4B" stroke="#FFF" stroke-width="3"/>
+                        <text x="605" y="74" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Teslimat Noktası</text>
+
+                        <g id="animatedMotoGroup" transform="translate(45, 132)">
+                            <rect x="-18" y="-22" width="16" height="14" rx="3" fill="#F08A4B" stroke="#FFF" stroke-width="1.5"/>
+                            <path d="M -2 -10 L 14 -10 L 18 -18 L 24 -18" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                            <circle cx="-8" cy="-2" r="6" fill="#24342F" stroke="#FBC7A4" stroke-width="2.5"/>
+                            <circle cx="16" cy="-2" r="6" fill="#24342F" stroke="#FBC7A4" stroke-width="2.5"/>
+                            <circle cx="6" cy="-20" r="5" fill="#FDE6C4"/>
+                        </g>
+                    </svg>
+                </div>
+                <div id="routeAnimStatus" class="alert alert-light border mb-0 small fw-medium">
+                    <i class="bi bi-bicycle text-warning me-2"></i>Kurye çıkış şubesinden harekete geçti...
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-cf-navy" data-bs-dismiss="modal">Tamam ve Ekranı Güncelle</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ORTAK SCRIPTLER -->
+<div th:fragment="scripts">
+    <script th:src="@{/vendor/bootstrap/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/cargoflow.js}"></script>
+    <script th:src="@{/js/validation.js}"></script>
+</div>
+
+</html>

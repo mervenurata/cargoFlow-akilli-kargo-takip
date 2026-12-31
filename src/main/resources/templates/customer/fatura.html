@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Fatura')}"></head>
+<body>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: customerSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Gönderi Faturası')}"></header>
+        <main class="cf-content">
+            <div class="cf-card mx-auto p-4 p-md-5" style="max-width:780px;">
+                <div class="d-flex justify-content-between align-items-start pb-4 border-bottom mb-4">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div class="cf-brand-icon" style="width:36px;height:36px;"><i class="bi bi-box-seam-fill"></i></div>
+                            <span class="fw-bold fs-4">Cargo<span style="color:var(--cf-orange);">Flow</span></span>
+                        </div>
+                        <div class="small text-muted">CargoFlow Lojistik ve Dağıtım Hizmetleri A.Ş.</div>
+                        <div class="small text-muted">Atatürk Bulvarı No:112 Çankaya / Ankara</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="cf-badge cf-badge-navy mb-2">E-ARŞİV FATURA</span>
+                        <div class="fw-bold">Fatura No: CF-FTR-<span th:text="${fatura.faturaId}"></span></div>
+                        <div class="small text-muted" th:text="${#temporals.format(fatura.kesimTarihi, 'dd.MM.yyyy HH:mm')}"></div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4 small">
+                    <div class="col-md-6">
+                        <div class="text-muted mb-1">Gönderici</div>
+                        <div class="fw-bold" th:text="${gonderi.gonderenAdSoyad}"></div>
+                        <div th:text="${gonderi.gonderenTelefon}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted mb-1">Alıcı &amp; Rota</div>
+                        <div class="fw-bold" th:text="${gonderi.aliciAd + ' (' + gonderi.aliciTelefon + ')'}"></div>
+                        <div th:text="${gonderi.cikisSubeAdi + ' → ' + gonderi.varisSubeAdi + ' (' + fatura.mesafeKm + ' km)'}"></div>
+                    </div>
+                </div>
+
+                <table class="cf-table mb-4">
+                    <thead>
+                    <tr>
+                        <th>Hizmet Açıklaması</th>
+                        <th class="text-end">Ölçüm / Detay</th>
+                        <th class="text-end">Tutar</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">Kargo Taşıma Hizmeti (<span th:text="${gonderi.takipNo}"></span>)</div>
+                            <div class="small text-muted" th:text="${@statusUtil.label(gonderi.oncelik) + ' · ' + @statusUtil.label(gonderi.teslimTipi)}"></div>
+                        </td>
+                        <td class="text-end small">
+                            <div th:text="${'Desi: ' + fatura.hesaplananDesi + ' / Ağırlık: ' + gonderi.gercekAgirlikKg + ' kg'}"></div>
+                            <div class="text-muted" th:text="${'Baz: ' + (fatura.kullanilanAgirlikTipi == 'DESI' ? 'Desi' : 'Gerçek Ağırlık')}"></div>
+                        </td>
+                        <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(fatura.araTutar, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                    </tr>
+                    <tr th:if="${fatura.indirimTutari.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                        <td class="text-success fw-semibold">İndirim Kuponu Uygulaması</td>
+                        <td class="text-end small text-muted">Kampanya / Telafi</td>
+                        <td class="text-end fw-bold text-success" th:text="'-' + ${#numbers.formatDecimal(fatura.indirimTutari, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-light mb-4">
+                    <span class="fw-bold fs-5">Genel Toplam</span>
+                    <span class="fw-bold fs-4 text-warning" th:text="${#numbers.formatDecimal(fatura.toplamTutar, 1, 'POINT', 2, 'COMMA') + ' TL'}"></span>
+                </div>
+
+                <div class="d-flex justify-content-between d-print-none">
+                    <a th:href="@{/musteri/gonderi/{id}(id=${gonderi.gonderiId})}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Gönderiye Dön
+                    </a>
+                    <button type="button" onclick="window.print()" class="btn btn-cf-navy">
+                        <i class="bi bi-printer-fill me-2"></i>Yazdır / PDF Kaydet
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

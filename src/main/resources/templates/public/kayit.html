@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hesap Oluştur')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+<div class="cf-auth-wrapper">
+    <section class="cf-auth-visual">
+        <div class="d-flex align-items-center gap-3">
+            <div class="cf-brand-icon" style="width:44px;height:44px;"><i class="bi bi-box-seam-fill fs-4"></i></div>
+            <div class="cf-brand-text fs-3">Cargo<span>Flow</span></div>
+        </div>
+        <div class="my-auto">
+            <h1 class="fw-bold display-6 mb-3">Dakikalar İçinde Gönderi Oluşturun</h1>
+            <p class="text-muted mb-4">
+                Ücretsiz müşteri hesabınızla kargo ücretini önceden hesaplayın, akıllı kargo dolabı seçin, anlık kupon avantajlarından yararlanın ve tüm teslimatlarınızı canlı takip edin.
+            </p>
+            <div class="d-flex flex-column gap-3 small">
+                <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-white border">
+                    <span class="cf-kpi-icon orange" style="width:38px;height:38px;font-size:1rem;"><i class="bi bi-calculator-fill"></i></span>
+                    <span class="fw-medium">Anlık desi ve mesafe tabanlı şeffaf fiyatlandırma</span>
+                </div>
+                <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-white border">
+                    <span class="cf-kpi-icon success" style="width:38px;height:38px;font-size:1rem;"><i class="bi bi-ticket-perforated-fill"></i></span>
+                    <span class="fw-medium">Otomatik gecikme telafi kuponları ve fatura arşivi</span>
+                </div>
+                <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-white border">
+                    <span class="cf-kpi-icon navy" style="width:38px;height:38px;font-size:1rem;"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+                    <span class="fw-medium">7/24 PIN korumalı akıllı kargo dolabı teslimatı</span>
+                </div>
+            </div>
+        </div>
+        <div class="small text-muted">© 2026 CargoFlow Lojistik Teknolojileri</div>
+    </section>
+
+    <section class="cf-auth-form-pane">
+        <div class="cf-auth-card" style="max-width:520px;">
+            <div class="mb-4">
+                <h3 class="fw-bold mb-1">Müşteri Kaydı</h3>
+                <p class="text-muted small mb-0">Bilgilerinizi eksiksiz doldurarak hemen başlayın.</p>
+            </div>
+
+            <div th:if="${hataMesaj != null}" class="alert alert-danger py-2 px-3 small rounded-3">
+                <i class="bi bi-exclamation-octagon-fill me-2"></i><span th:text="${hataMesaj}"></span>
+            </div>
+
+            <form th:action="@{/kayit}" th:object="${registerRequest}" method="post" data-cf-validate="true">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="ad" class="form-label">Ad <span class="req-star">*</span></label>
+                        <input type="text" id="ad" th:field="*{ad}" class="form-control" required
+                               data-validate="nodigits" placeholder="Örn: Ahmet">
+                        <div class="cf-error-text">Ad alanı rakam içeremez ve en az 2 karakter olmalıdır.</div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('ad')}" th:errors="*{ad}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="soyad" class="form-label">Soyad <span class="req-star">*</span></label>
+                        <input type="text" id="soyad" th:field="*{soyad}" class="form-control" required
+                               data-validate="nodigits" placeholder="Örn: Yılmaz">
+                        <div class="cf-error-text">Soyad alanı rakam içeremez ve en az 2 karakter olmalıdır.</div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('soyad')}" th:errors="*{soyad}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label for="email" class="form-label">E-posta Adresi <span class="req-star">*</span></label>
+                        <input type="email" id="email" th:field="*{email}" class="form-control" required
+                               data-validate="email" placeholder="Örn: ahmet@example.com">
+                        <div class="cf-error-text">Lütfen geçerli bir e-posta adresi giriniz.</div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label for="telefon" class="form-label">Telefon Numarası <span class="req-star">*</span></label>
+                        <input type="tel" id="telefon" th:field="*{telefon}" class="form-control" required
+                               data-validate="phone" maxlength="15" placeholder="Örn: 532-123-4567">
+                        <div class="cf-error-text">Lütfen telefon numaranızı 532-123-4567 formatında giriniz.</div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('telefon')}" th:errors="*{telefon}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="sifre" class="form-label">Şifre <span class="req-star">*</span></label>
+                        <input type="password" id="sifre" th:field="*{sifre}" class="form-control" required
+                               data-validate="password" placeholder="En az 8 karakter">
+                        <div class="cf-error-text">Şifreniz en az 8 karakter olmalıdır.</div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('sifre')}" th:errors="*{sifre}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="sifreTekrar" class="form-label">Şifre Tekrar <span class="req-star">*</span></label>
+                        <input type="password" id="sifreTekrar" th:field="*{sifreTekrar}" class="form-control" required
+                               data-validate="password-confirm" data-match-target="sifre" placeholder="Şifrenizi tekrar giriniz">
+                        <div class="cf-error-text">Şifre tekrar alanı ana şifreyle eşleşmelidir.</div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('sifreTekrar')}" th:errors="*{sifreTekrar}"></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-cf-primary w-100 py-2 mt-4 fs-6">
+                    <i class="bi bi-person-plus-fill me-2"></i>Hesabımı Oluştur
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top small text-muted">
+                Zaten bir hesabınız var mı?
+                <a th:href="@{/giris}" class="fw-bold" style="color:var(--cf-orange);">Giriş Yap</a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gönderilerim')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: customerSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Gönderilerim')}"></header>
+        <main class="cf-content">
+            <div class="cf-card mb-4">
+                <div class="cf-card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/musteri/gonderiler}" class="btn btn-sm"
+                           th:classappend="${seciliDurum == null or seciliDurum == ''} ? 'btn-cf-navy' : 'btn-outline-secondary'">Tümü</a>
+                        <a th:href="@{/musteri/gonderiler(durum='HAZIRLANDI')}" class="btn btn-sm"
+                           th:classappend="${seciliDurum == 'HAZIRLANDI'} ? 'btn-cf-navy' : 'btn-outline-secondary'">Hazırlandı</a>
+                        <a th:href="@{/musteri/gonderiler(durum='YOLDA')}" class="btn btn-sm"
+                           th:classappend="${seciliDurum == 'YOLDA'} ? 'btn-cf-navy' : 'btn-outline-secondary'">Yolda</a>
+                        <a th:href="@{/musteri/gonderiler(durum='DAGITIMDA')}" class="btn btn-sm"
+                           th:classappend="${seciliDurum == 'DAGITIMDA'} ? 'btn-cf-navy' : 'btn-outline-secondary'">Dağıtımda</a>
+                        <a th:href="@{/musteri/gonderiler(durum='TESLIM_EDILDI')}" class="btn btn-sm"
+                           th:classappend="${seciliDurum == 'TESLIM_EDILDI'} ? 'btn-cf-navy' : 'btn-outline-secondary'">Teslim Edildi</a>
+                    </div>
+                    <a th:href="@{/musteri/gonderi-olustur}" class="btn btn-sm btn-cf-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Yeni Gönderi
+                    </a>
+                </div>
+            </div>
+
+            <div class="cf-card">
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead>
+                        <tr>
+                            <th>Takip No</th>
+                            <th>Alıcı</th>
+                            <th>Rota</th>
+                            <th>Desi / Ağırlık</th>
+                            <th>Teslim Tipi</th>
+                            <th>Ücret</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="g : ${gonderiler}">
+                            <td>
+                                <div class="fw-bold" th:text="${g.takipNo}"></div>
+                                <div class="small text-muted" th:text="${#temporals.format(g.olusturmaTarihi, 'dd.MM.yyyy HH:mm')}"></div>
+                            </td>
+                            <td>
+                                <div class="fw-medium" th:text="${g.aliciAd}"></div>
+                                <div class="small text-muted" th:text="${g.aliciTelefon}"></div>
+                            </td>
+                            <td class="small" th:text="${g.cikisSubeAdi + ' → ' + g.varisSubeAdi}"></td>
+                            <td class="small" th:text="${g.desi + ' Desi / ' + g.gercekAgirlikKg + ' kg'}"></td>
+                            <td class="small" th:text="${@statusUtil.label(g.teslimTipi)}"></td>
+                            <td class="fw-bold" th:text="${#numbers.formatDecimal(g.ucret, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                            <td>
+                                <span class="cf-badge" th:classappend="${@statusUtil.badgeClass(g.durum)}"
+                                      th:text="${@statusUtil.label(g.durum)}"></span>
+                                <span th:if="${g.gecikmisMi}" class="cf-badge cf-badge-danger ms-1">Gecikti</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/musteri/gonderi/{id}(id=${g.gonderiId})}" class="btn btn-sm btn-outline-primary rounded-3">
+                                    <i class="bi bi-eye me-1"></i>Detay
+                                </a>
+                                <a th:href="@{/musteri/fatura/{id}(id=${g.gonderiId})}" class="btn btn-sm btn-outline-secondary rounded-3">
+                                    <i class="bi bi-receipt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${gonderiler.isEmpty()}">
+                            <td colspan="8" class="text-center py-5 text-muted">Seçilen filtreye uygun gönderi bulunamadı.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

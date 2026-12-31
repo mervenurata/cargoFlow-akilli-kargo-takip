@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kargo Takip')}"></head>
+<body>
+<nav class="navbar px-4 py-3 border-bottom" style="background:var(--cf-surface);">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a th:href="@{/}" class="d-flex align-items-center gap-2 text-decoration-none">
+            <div class="cf-brand-icon" style="width:36px;height:36px;"><i class="bi bi-box-seam-fill"></i></div>
+            <span class="fw-bold fs-4" style="color:var(--cf-text);">Cargo<span style="color:var(--cf-orange);">Flow</span></span>
+        </a>
+        <div class="d-flex gap-2">
+            <a th:href="@{/giris}" class="btn btn-sm btn-cf-navy">Giriş Yap</a>
+            <a th:href="@{/kayit}" class="btn btn-sm btn-cf-primary">Üye Ol</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-5" style="max-width:960px;">
+    <div class="cf-card p-4 p-md-5 mb-4 text-center">
+        <span class="cf-badge cf-badge-orange mb-2"><i class="bi bi-broadcast"></i> Canlı Gönderi Sorgulama</span>
+        <h2 class="fw-bold mb-2">Kargonuz Nerede?</h2>
+        <p class="text-muted mb-4">Takip numaranızı girerek gönderinizin tüm hareket aşamalarını anlık görüntüleyin.</p>
+
+        <form th:action="@{/takip}" method="get" class="d-flex gap-2 justify-content-center mx-auto" style="max-width:560px;">
+            <input type="text" name="takipNo" th:value="${arananTakipNo}" class="form-control form-control-lg"
+                   placeholder="Örn: CF-DEMO-YLD001" required>
+            <button type="submit" class="btn btn-cf-primary px-4">
+                <i class="bi bi-search me-1"></i>Sorgula
+            </button>
+        </form>
+        <div class="small text-muted mt-3">
+            Hızlı sorgulama örnekleri:
+            <a th:href="@{/takip/CF-DEMO-YLD001}" class="badge bg-light text-dark border text-decoration-none">CF-DEMO-YLD001</a>
+            <a th:href="@{/takip/CF-DEMO-TSLM01}" class="badge bg-light text-dark border text-decoration-none">CF-DEMO-TSLM01</a>
+            <a th:href="@{/takip/CF-DEMO-DLP001}" class="badge bg-light text-dark border text-decoration-none">CF-DEMO-DLP001</a>
+        </div>
+    </div>
+
+    <div th:if="${hataMesaj != null}" class="alert alert-warning rounded-4 p-3 text-center">
+        <i class="bi bi-search me-2"></i><span th:text="${hataMesaj}"></span>
+    </div>
+
+    <div th:if="${gonderi != null}" class="cf-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 border-bottom mb-4">
+            <div>
+                <div class="small text-muted">Takip Numarası</div>
+                <h4 class="fw-bold mb-0" th:text="${gonderi.takipNo}">CF-...</h4>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span th:if="${gonderi.gecikmisMi}" class="cf-badge cf-badge-danger"><i class="bi bi-alarm-fill"></i> Gecikme Uyarısı</span>
+                <span class="cf-badge fs-6 px-3 py-2" th:classappend="${@statusUtil.badgeClass(gonderi.durum)}"
+                      th:text="${@statusUtil.label(gonderi.durum)}">Durum</span>
+            </div>
+        </div>
+
+        <!-- 5 Aşamalı Animasyonlu İkon Zaman Çizelgesi -->
+        <div th:with="step=${@statusUtil.stepIndex(gonderi.durum)}" class="cf-timeline-steps">
+            <div class="cf-step-item" th:classappend="${step > 1 ? 'done' : (step == 1 ? 'current' : '')}">
+                <div class="cf-step-circle"><i class="bi bi-box-seam-fill"></i></div>
+                <div class="fw-bold small">Hazırlandı</div>
+            </div>
+            <div class="cf-step-item" th:classappend="${step > 2 ? 'done' : (step == 2 ? 'current' : '')}">
+                <div class="cf-step-circle"><i class="bi bi-building-fill"></i></div>
+                <div class="fw-bold small">Şubede</div>
+            </div>
+            <div class="cf-step-item" th:classappend="${step > 3 ? 'done' : (step == 3 ? 'current' : '')}">
+                <div class="cf-step-circle"><i class="bi bi-truck"></i></div>
+                <div class="fw-bold small">Yolda</div>
+            </div>
+            <div class="cf-step-item" th:classappend="${step > 4 ? 'done' : (step == 4 ? 'current' : '')}">
+                <div class="cf-step-circle"><i class="bi bi-bicycle"></i></div>
+                <div class="fw-bold small">Dağıtımda</div>
+            </div>
+            <div class="cf-step-item" th:classappend="${step == 5 ? 'done cf-check-pop' : ''}">
+                <div class="cf-step-circle"><i class="bi bi-check-lg"></i></div>
+                <div class="fw-bold small">Teslim Edildi</div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light">
+                    <div class="small text-muted">Rota</div>
+                    <div class="fw-bold" th:text="${gonderi.cikisSubeAdi + ' → ' + gonderi.varisSubeAdi}"></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light">
+                    <div class="small text-muted">Teslimat Tipi</div>
+                    <div class="fw-bold" th:text="${@statusUtil.label(gonderi.teslimTipi)}"></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light">
+                    <div class="small text-muted">Tahmini Teslim</div>
+                    <div class="fw-bold" th:text="${#temporals.format(gonderi.tahminiTeslimTarihi, 'dd.MM.yyyy HH:mm')}"></div>
+                </div>
+            </div>
+        </div>
+
+        <h6 class="fw-bold mb-3"><i class="bi bi-clock-history text-warning me-2"></i>Kargo Hareket Geçmişi</h6>
+        <div class="list-group list-group-flush">
+            <div th:each="h : ${hareketler}" class="list-group-item bg-transparent px-0 py-3 d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <span class="cf-badge me-2" th:classappend="${@statusUtil.badgeClass(h.yeniDurum)}"
+                          th:text="${@statusUtil.label(h.yeniDurum)}"></span>
+                    <span class="fw-medium small" th:text="${h.aciklama}"></span>
+                    <div class="small text-muted mt-1" th:if="${h.subeAdi != null}">
+                        <i class="bi bi-geo-alt me-1"></i><span th:text="${h.subeAdi}"></span>
+                    </div>
+                </div>
+                <div class="small text-muted text-nowrap" th:text="${#temporals.format(h.islemZamani, 'dd.MM.yyyy HH:mm')}"></div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

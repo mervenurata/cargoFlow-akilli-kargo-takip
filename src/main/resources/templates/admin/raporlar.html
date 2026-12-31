@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yönetim Raporları')}"></head>
+<body>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Yönetim Analitik ve Raporları')}"></header>
+        <main class="cf-content">
+            <!-- Filtre Barı -->
+            <div class="cf-card p-3 mb-4">
+                <form method="get" th:action="@{/admin/raporlar}" class="row g-2 align-items-end">
+                    <input type="hidden" name="sekme" th:value="${sekme}">
+                    <div class="col-md-2">
+                        <label class="form-label small">Başlangıç</label>
+                        <input type="date" name="baslangic" th:value="${baslangic}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Bitiş</label>
+                        <input type="date" name="bitis" th:value="${bitis}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Şube</label>
+                        <select name="subeId" class="form-select form-select-sm">
+                            <option value="">Tüm Şubeler</option>
+                            <option th:each="s : ${subeler}" th:value="${s.subeId}" th:selected="${s.subeId == seciliSubeId}" th:text="${s.subeAdi}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Kurye</label>
+                        <select name="kuryeId" class="form-select form-select-sm">
+                            <option value="">Tüm Kuryeler</option>
+                            <option th:each="k : ${kuryeler}" th:value="${k.kuryeId}" th:selected="${k.kuryeId == seciliKuryeId}" th:text="${k.kuryeAdSoyad}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Durum / Arama</label>
+                        <input type="text" name="arama" th:value="${arama}" class="form-control form-control-sm" placeholder="Müşteri adı...">
+                    </div>
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-cf-primary w-100">Uygula</button>
+                        <a th:href="@{/admin/raporlar/export/{tip}(tip=${sekme},baslangic=${baslangic},bitis=${bitis},subeId=${seciliSubeId},kuryeId=${seciliKuryeId},durum=${seciliDurum},arama=${arama})}"
+                           class="btn btn-sm btn-outline-success text-nowrap" title="CSV Dışa Aktar">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 7 Rapor Sekmesi -->
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <a th:href="@{/admin/raporlar(sekme='sube-gelir',baslangic=${baslangic},bitis=${bitis},subeId=${seciliSubeId})}"
+                   class="btn btn-sm" th:classappend="${sekme == 'sube-gelir'} ? 'btn-cf-navy' : 'btn-outline-secondary'">1. Şube Gelirleri</a>
+                <a th:href="@{/admin/raporlar(sekme='kurye-performans',subeId=${seciliSubeId},kuryeId=${seciliKuryeId})}"
+                   class="btn btn-sm" th:classappend="${sekme == 'kurye-performans'} ? 'btn-cf-navy' : 'btn-outline-secondary'">2. Kurye Performansı</a>
+                <a th:href="@{/admin/raporlar(sekme='musteri-gecmis',arama=${arama})}"
+                   class="btn btn-sm" th:classappend="${sekme == 'musteri-gecmis'} ? 'btn-cf-navy' : 'btn-outline-secondary'">3. Müşteri Geçmişi</a>
+                <a th:href="@{/admin/raporlar(sekme='aylik-trend',baslangic=${baslangic},bitis=${bitis},subeId=${seciliSubeId})}"
+                   class="btn btn-sm" th:classappend="${sekme == 'aylik-trend'} ? 'btn-cf-navy' : 'btn-outline-secondary'">4. Aylık Trend</a>
+                <a th:href="@{/admin/raporlar(sekme='yogunluk')}"
+                   class="btn btn-sm" th:classappend="${sekme == 'yogunluk'} ? 'btn-cf-navy' : 'btn-outline-secondary'">5. En Yoğunlar</a>
+                <a th:href="@{/admin/raporlar(sekme='fatura-desi',baslangic=${baslangic},bitis=${bitis},subeId=${seciliSubeId})}"
+                   class="btn btn-sm" th:classappend="${sekme == 'fatura-desi'} ? 'btn-cf-navy' : 'btn-outline-secondary'">6. Fatura &amp; Desi</a>
+                <a th:href="@{/admin/raporlar(sekme='dolap-doluluk')}"
+                   class="btn btn-sm" th:classappend="${sekme == 'dolap-doluluk'} ? 'btn-cf-navy' : 'btn-outline-secondary'">7. Dolap Doluluk</a>
+            </div>
+
+            <!-- 1. ŞUBE GELİR RAPORU -->
+            <div th:if="${sekme == 'sube-gelir'}" class="cf-card">
+                <div class="cf-card-header"><h6 class="fw-bold mb-0">Şube Bazlı Gönderi Sayısı ve Gelir Analizi</h6></div>
+                <div class="p-3 bg-light border-bottom d-flex flex-wrap gap-4 small" th:if="${seciliSubeOzet != null}">
+                    <div>Seçili Şube Dönem Toplamı: <strong th:text="${seciliSubeOzet['toplamGonderi'] + ' gönderi'}"></strong></div>
+                    <div>Teslim Oranı: <strong th:text="${'%' + seciliSubeOzet['teslimOrani']}"></strong></div>
+                    <div>Dönem Geliri: <strong class="text-success" th:text="${seciliSubeOzet['toplamGelir'] + ' TL'}"></strong></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Şube</th><th>İl / İlçe</th><th>Gönderi</th><th>Teslim</th><th>İptal</th><th>Teslim Oranı</th><th>Toplam Gelir</th><th>Ort. Ücret</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${subeGelir}">
+                            <td class="fw-bold" th:text="${r['sube_adi']}"></td>
+                            <td class="small" th:text="${r['il'] + ' / ' + r['ilce']}"></td>
+                            <td th:text="${r['toplam_gonderi']}"></td>
+                            <td class="text-success fw-semibold" th:text="${r['teslim_edilen']}"></td>
+                            <td th:text="${r['iptal_edilen']}"></td>
+                            <td><span class="cf-badge cf-badge-info" th:text="${'%' + r['teslim_orani']}"></span></td>
+                            <td class="fw-bold" th:text="${#numbers.formatDecimal(r['toplam_gelir'], 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                            <td class="small" th:text="${#numbers.formatDecimal(r['ortalama_ucret'], 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. KURYE PERFORMANS RAPORU -->
+            <div th:if="${sekme == 'kurye-performans'}" class="cf-card">
+                <div class="cf-card-header"><h6 class="fw-bold mb-0">Kurye Performans ve Teslimat Verimliliği</h6></div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Kurye</th><th>Şube / Bölge</th><th>Yük</th><th>Teslim</th><th>Ort. Süre</th><th>Performans</th><th>Müşteri Puanı</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${kuryePerformans}">
+                            <td class="fw-bold" th:text="${r['kurye_ad_soyad']}"></td>
+                            <td class="small" th:text="${r['sube_adi'] + ' · ' + r['bolge_adi']}"></td>
+                            <td class="small" th:text="${r['mevcut_yuk'] + '/' + r['gunluk_kapasite']}"></td>
+                            <td class="fw-semibold" th:text="${r['teslim_sayisi']}"></td>
+                            <td class="small" th:text="${r['ort_teslim_saat'] + ' saat'}"></td>
+                            <td class="fw-bold text-warning" th:text="${r['performans_puani'] + ' / 100'}"></td>
+                            <td><i class="bi bi-star-fill text-warning me-1"></i><strong th:text="${r['ort_musteri_puani']}"></strong>/5 (<span th:text="${r['degerlendirme_sayisi']}"></span>)</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3. MÜŞTERİ GÖNDERİ GEÇMİŞİ -->
+            <div th:if="${sekme == 'musteri-gecmis'}" class="cf-card">
+                <div class="cf-card-header"><h6 class="fw-bold mb-0">Müşteri Gönderi Geçmişi ve Harcama Özeti</h6></div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Müşteri</th><th>İletişim</th><th>Toplam Gönderi</th><th>Teslim Edilen</th><th>İptal</th><th>Toplam Harcama</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${musteriGecmis}">
+                            <td class="fw-bold" th:text="${r['musteri_ad_soyad']}"></td>
+                            <td class="small" th:text="${r['email'] + ' · ' + r['telefon']}"></td>
+                            <td class="fw-semibold" th:text="${r['toplam_gonderi']}"></td>
+                            <td class="text-success" th:text="${r['teslim_edilen']}"></td>
+                            <td th:text="${r['iptal_edilen']}"></td>
+                            <td class="fw-bold" th:text="${#numbers.formatDecimal(r['toplam_harcama'], 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. AYLIK GÖNDERİ TRENDİ -->
+            <div th:if="${sekme == 'aylik-trend'}" class="cf-card">
+                <div class="cf-card-header"><h6 class="fw-bold mb-0">Aylık Gönderi Hacmi ve Gelir Trendi</h6></div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Dönem (Ay)</th><th>Toplam Gönderi</th><th>Teslim Edilen</th><th>İptal</th><th>Hasarlı</th><th>Ort. Desi</th><th>Aylık Gelir</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${aylikTrend}">
+                            <td class="fw-bold" th:text="${r['ay']}"></td>
+                            <td th:text="${r['toplam_gonderi']}"></td>
+                            <td class="text-success fw-semibold" th:text="${r['teslim_edilen']}"></td>
+                            <td th:text="${r['iptal_edilen']}"></td>
+                            <td class="text-danger" th:text="${r['hasarli_gonderi']}"></td>
+                            <td th:text="${r['ortalama_desi']}"></td>
+                            <td class="fw-bold" th:text="${#numbers.formatDecimal(r['aylik_gelir'], 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 5. EN YOĞUN ŞUBELER & EN ÇOK GÖNDERİ YAPAN MÜŞTERİLER -->
+            <div th:if="${sekme == 'yogunluk'}" class="row g-4">
+                <div class="col-lg-6">
+                    <div class="cf-card h-100">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0">En Yoğun Şubeler</h6></div>
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Şube</th><th>Çıkış</th><th>Varış</th><th>Toplam Hacim</th></tr></thead>
+                                <tbody>
+                                <tr th:each="r : ${yogunSubeler}">
+                                    <td class="fw-bold" th:text="${r['sube_adi']}"></td>
+                                    <td th:text="${r['cikis_gonderi_sayisi']}"></td>
+                                    <td th:text="${r['varis_gonderi_sayisi']}"></td>
+                                    <td><span class="cf-badge cf-badge-orange" th:text="${r['toplam_islem_hacmi']}"></span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="cf-card h-100">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0">En Çok Gönderi Yapan Müşteriler</h6></div>
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Müşteri</th><th>Gönderi</th><th>Toplam Tutar</th></tr></thead>
+                                <tbody>
+                                <tr th:each="r : ${enCokMusteriler}">
+                                    <td><div class="fw-bold" th:text="${r['musteri_ad_soyad']}"></div><div class="small text-muted" th:text="${r['email']}"></div></td>
+                                    <td><span class="cf-badge cf-badge-navy" th:text="${r['gonderi_sayisi']}"></span></td>
+                                    <td class="fw-bold" th:text="${#numbers.formatDecimal(r['toplam_tutar'], 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. FATURA VE DESİ KARŞILAŞTIRMA -->
+            <div th:if="${sekme == 'fatura-desi'}" class="cf-card">
+                <div class="cf-card-header"><h6 class="fw-bold mb-0">Fatura ve Desi / Gerçek Ağırlık Karşılaştırma Dökümü</h6></div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Takip No</th><th>Rota</th><th>Gerçek (kg)</th><th>Desi</th><th>Baz Tipi</th><th>Mesafe</th><th>Ara Tutar</th><th>Toplam</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${faturaDesi}">
+                            <td class="fw-bold small" th:text="${r['takip_no']}"></td>
+                            <td class="small" th:text="${r['rota']}"></td>
+                            <td class="small" th:text="${r['gercek_agirlik_kg']}"></td>
+                            <td class="small fw-semibold" th:text="${r['hesaplanan_desi']}"></td>
+                            <td><span class="cf-badge" th:classappend="${r['kullanilan_agirlik_tipi'] == 'DESI' ? 'cf-badge-orange' : 'cf-badge-info'}" th:text="${r['kullanilan_agirlik_tipi']}"></span></td>
+                            <td class="small" th:text="${r['mesafe_km'] + ' km'}"></td>
+                            <td class="small" th:text="${r['ara_tutar'] + ' TL'}"></td>
+                            <td class="fw-bold" th:text="${r['toplam_tutar'] + ' TL'}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 7. KARGO DOLABI DOLULUK ORANI -->
+            <div th:if="${sekme == 'dolap-doluluk'}" class="cf-card">
+                <div class="cf-card-header"><h6 class="fw-bold mb-0">Akıllı Kargo Dolabı Doluluk ve Kullanım Analizi</h6></div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Dolap Adı</th><th>İl / Şube</th><th>Toplam Göz</th><th>Boş</th><th>Dolu / Rezerve</th><th>Doluluk Oranı</th><th>Toplam Kullanım</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${dolapDoluluk}">
+                            <td class="fw-bold" th:text="${r['dolap_adi']}"></td>
+                            <td class="small" th:text="${r['il'] + ' · ' + r['sube_adi']}"></td>
+                            <td th:text="${r['toplam_goz']}"></td>
+                            <td class="text-success fw-semibold" th:text="${r['bos_goz']}"></td>
+                            <td class="text-warning fw-semibold" th:text="${r['dolu_goz']}"></td>
+                            <td><span class="cf-badge cf-badge-orange" th:text="${'%' + r['doluluk_orani']}"></span></td>
+                            <td th:text="${r['toplam_kullanim']}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

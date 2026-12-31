@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Giriş Yap')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+<div class="cf-auth-wrapper">
+    <!-- SOL TARAF: Yumuşak Adaçayı & Şeftali Turuncusu Animasyonlu Lojistik Sahnesi -->
+    <section class="cf-auth-visual">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <div class="cf-brand-icon" style="width:44px;height:44px;"><i class="bi bi-box-seam-fill fs-4"></i></div>
+                <div class="cf-brand-text fs-3">Cargo<span>Flow</span></div>
+            </div>
+            <a th:href="@{/takip}" class="btn btn-sm btn-cf-navy rounded-pill px-3">
+                <i class="bi bi-search me-1"></i>Kargo Sorgula
+            </a>
+        </div>
+
+        <div class="my-auto py-4">
+            <h1 class="fw-bold display-6 mb-3" style="letter-spacing:-0.02em;">
+                Akıllı Rota, Huzurlu Teslimat
+            </h1>
+            <p class="text-muted fs-6 mb-4" style="max-width:480px;">
+                Dinamik rota ve desi fiyatlandırması, otomatik kurye atama, 7/24 akıllı kargo dolapları ve anlık teslimat güvencesiyle gönderilerinizi tek platformdan yönetin.
+            </p>
+
+            <!-- Yumuşak Adaçayı, Şeftali Turuncusu ve Beyaz Statik SVG Lojistik Görseli -->
+            <div class="rounded-4 p-3 bg-white border" style="box-shadow:var(--cf-shadow);">
+                <svg viewBox="0 0 560 230" class="w-100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Zemin ve Rota Çizgisi -->
+                    <line x1="24" y1="196" x2="536" y2="196" stroke="#DCE6E0" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M 88 120 C 170 42, 340 42, 468 112" stroke="#F08A4B" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6"/>
+
+                    <!-- Depo Binası -->
+                    <g transform="translate(32, 92)">
+                        <polygon points="0,32 56,0 112,32" fill="#3B5950" stroke="#2F4840" stroke-width="1.5"/>
+                        <rect x="8" y="32" width="96" height="72" rx="5" fill="#EEF3F0" stroke="#C7D7CE" stroke-width="1.5"/>
+                        <rect x="24" y="54" width="40" height="50" rx="4" fill="#FFFFFF" stroke="#F08A4B" stroke-width="1.8"/>
+                        <line x1="24" y1="68" x2="64" y2="68" stroke="#E4ECE7"/>
+                        <line x1="24" y1="82" x2="64" y2="82" stroke="#E4ECE7"/>
+                        <rect x="74" y="52" width="18" height="18" rx="4" fill="#8AC4B1"/>
+                    </g>
+
+                    <!-- Kargo Kutuları -->
+                    <g transform="translate(178, 56)">
+                        <rect x="0" y="0" width="32" height="28" rx="6" fill="#F08A4B"/>
+                        <line x1="16" y1="0" x2="16" y2="28" stroke="#FFF" stroke-width="2" opacity="0.75"/>
+                        <line x1="0" y1="14" x2="32" y2="14" stroke="#FFF" stroke-width="2" opacity="0.75"/>
+                    </g>
+                    <g transform="translate(350, 48)">
+                        <rect x="0" y="0" width="26" height="24" rx="5" fill="#3BB285"/>
+                        <path d="M7 12L11 16L19 8" stroke="#FFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </g>
+
+                    <!-- CargoFlow Kamyonu -->
+                    <g transform="translate(205, 132)">
+                        <rect x="0" y="6" width="96" height="46" rx="8" fill="#FFFFFF" stroke="#DCE6E0" stroke-width="1.8"/>
+                        <rect x="0" y="34" width="96" height="10" fill="#F08A4B"/>
+                        <text x="14" y="27" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#3B5950">CargoFlow</text>
+                        <path d="M98 18 H122 L134 32 V52 H98 Z" fill="#EEF3F0" stroke="#C7D7CE" stroke-width="1.5"/>
+                        <path d="M103 22 H119 L127 32 H103 Z" fill="#8AC4B1"/>
+                        <circle cx="24" cy="54" r="10" fill="#3B5950" stroke="#EEF3F0" stroke-width="3"/>
+                        <circle cx="80" cy="54" r="10" fill="#3B5950" stroke="#EEF3F0" stroke-width="3"/>
+                        <circle cx="116" cy="54" r="10" fill="#3B5950" stroke="#EEF3F0" stroke-width="3"/>
+                    </g>
+
+                    <!-- Varış Konum İşareti & Akıllı Dolap -->
+                    <g transform="translate(454, 96)">
+                        <rect x="0" y="32" width="58" height="68" rx="7" fill="#3B5950" stroke="#2F4840" stroke-width="1.5"/>
+                        <rect x="7" y="40" width="20" height="16" rx="3" fill="#46B88D"/>
+                        <rect x="31" y="40" width="20" height="16" rx="3" fill="#F08A4B"/>
+                        <rect x="7" y="60" width="20" height="16" rx="3" fill="#46B88D"/>
+                        <rect x="31" y="60" width="20" height="16" rx="3" fill="#E27068"/>
+                        <rect x="7" y="80" width="44" height="13" rx="3" fill="#46B88D"/>
+                        <path d="M29 0 C20 0 14 7 14 15 C14 25 29 34 29 34 C29 34 44 25 44 15 C44 7 38 0 29 0 Z" fill="#F08A4B"/>
+                        <circle cx="29" cy="14" r="5" fill="#FFFFFF"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="row g-3 mt-3">
+                <div class="col-4">
+                    <div class="p-3 rounded-4 bg-white border" style="box-shadow:var(--cf-shadow);">
+                        <div class="fw-bold fs-5" style="color:var(--cf-orange);">7/24</div>
+                        <div class="small text-muted">Akıllı Kargo Dolabı</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-3 rounded-4 bg-white border" style="box-shadow:var(--cf-shadow);">
+                        <div class="fw-bold fs-5" style="color:var(--cf-navy);">Anlık</div>
+                        <div class="small text-muted">Desi &amp; Rota Fiyatı</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-3 rounded-4 bg-white border" style="box-shadow:var(--cf-shadow);">
+                        <div class="fw-bold fs-5 text-success">%100</div>
+                        <div class="small text-muted">Zamanında SLA Güvencesi</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="small text-muted d-flex justify-content-between">
+            <span>© 2026 CargoFlow Lojistik Teknolojileri</span>
+            <span>Türkiye Geneli Akıllı Dağıtım Ağı</span>
+        </div>
+    </section>
+
+    <!-- SAĞ TARAF: Giriş Formu -->
+    <section class="cf-auth-form-pane">
+        <div class="cf-auth-card">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Hoş Geldiniz</h3>
+                    <p class="text-muted small mb-0">CargoFlow hesabınıza giriş yapın</p>
+                </div>
+                <button type="button" id="cfThemeToggle" class="btn btn-sm btn-outline-secondary rounded-circle"
+                        style="width:36px;height:36px;"><i class="bi bi-moon-stars-fill"></i></button>
+            </div>
+
+            <div th:if="${hataMesaj != null}" class="alert alert-danger py-2 px-3 small rounded-3">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${hataMesaj}"></span>
+            </div>
+            <div th:if="${bilgiMesaj != null}" class="alert alert-info py-2 px-3 small rounded-3">
+                <i class="bi bi-info-circle-fill me-2"></i><span th:text="${bilgiMesaj}"></span>
+            </div>
+
+            <form th:action="@{/giris}" method="post" data-cf-validate="true">
+                <div class="mb-3">
+                    <label for="email" class="form-label">E-posta Adresi <span class="req-star">*</span></label>
+                    <input type="email" id="email" name="email" class="form-control" required
+                           data-validate="email" placeholder="Örn: ahmet@example.com" autocomplete="username">
+                    <div class="cf-error-text">Lütfen geçerli bir e-posta adresi giriniz.</div>
+                </div>
+                <div class="mb-4">
+                    <label for="sifre" class="form-label">Şifre <span class="req-star">*</span></label>
+                    <input type="password" id="sifre" name="sifre" class="form-control" required
+                           placeholder="Şifrenizi giriniz" autocomplete="current-password">
+                    <div class="cf-error-text">Şifre alanı boş bırakılamaz.</div>
+                </div>
+                <button type="submit" class="btn btn-cf-primary w-100 py-2 fs-6">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <p class="small text-muted mb-2">
+                    Henüz hesabınız yok mu?
+                    <a th:href="@{/kayit}" class="fw-bold" style="color:var(--cf-orange);">Yeni Hesap Oluştur</a>
+                </p>
+                <a th:href="@{/takip}" class="small fw-semibold text-decoration-none" style="color:var(--cf-navy);">
+                    <i class="bi bi-box-seam me-1"></i>Üye olmadan takip numarasıyla kargo sorgula
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

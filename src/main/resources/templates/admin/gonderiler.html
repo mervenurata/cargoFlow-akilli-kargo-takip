@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gönderi Yönetimi')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Gönderi Yönetimi')}"></header>
+        <main class="cf-content">
+            <div class="cf-card mb-4 p-3">
+                <form method="get" th:action="@{/admin/gonderiler}" class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small">Arama</label>
+                        <input type="text" name="arama" th:value="${arama}" class="form-control form-control-sm"
+                               placeholder="Takip no, gönderen veya alıcı adı...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Durum</label>
+                        <select name="durum" class="form-select form-select-sm">
+                            <option value="">Tüm Durumlar</option>
+                            <option value="HAZIRLANDI" th:selected="${seciliDurum == 'HAZIRLANDI'}">Hazırlandı</option>
+                            <option value="SUBEDE" th:selected="${seciliDurum == 'SUBEDE'}">Şubede</option>
+                            <option value="YOLDA" th:selected="${seciliDurum == 'YOLDA'}">Yolda</option>
+                            <option value="DAGITIMDA" th:selected="${seciliDurum == 'DAGITIMDA'}">Dağıtımda</option>
+                            <option value="TESLIM_EDILDI" th:selected="${seciliDurum == 'TESLIM_EDILDI'}">Teslim Edildi</option>
+                            <option value="HASARLI" th:selected="${seciliDurum == 'HASARLI'}">Hasarlı</option>
+                            <option value="IADE" th:selected="${seciliDurum == 'IADE'}">İade</option>
+                            <option value="IPTAL" th:selected="${seciliDurum == 'IPTAL'}">İptal</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Şube</label>
+                        <select name="subeId" class="form-select form-select-sm">
+                            <option value="">Tüm Şubeler</option>
+                            <option th:each="s : ${subeler}" th:value="${s.subeId}" th:selected="${s.subeId == seciliSubeId}" th:text="${s.subeAdi}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-cf-primary w-100">Filtrele</button>
+                        <a th:href="@{/admin/gonderiler}" class="btn btn-sm btn-outline-secondary">Sıfırla</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="cf-card">
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead>
+                        <tr><th>Takip No</th><th>Gönderen / Alıcı</th><th>Rota</th><th>Kurye</th><th>Teslim Tipi</th><th>Ücret</th><th>Durum</th><th class="text-end">İşlem</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="g : ${gonderiler}">
+                            <td>
+                                <div class="fw-bold" th:text="${g.takipNo}"></div>
+                                <div class="small text-muted" th:text="${#temporals.format(g.olusturmaTarihi, 'dd.MM.yyyy')}"></div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-semibold" th:text="${g.gonderenAdSoyad}"></div>
+                                <div class="text-muted" th:text="'→ ' + ${g.aliciAd}"></div>
+                            </td>
+                            <td class="small" th:text="${g.cikisSubeAdi + ' → ' + g.varisSubeAdi}"></td>
+                            <td class="small" th:text="${g.kuryeAdSoyad}"></td>
+                            <td class="small" th:text="${@statusUtil.label(g.teslimTipi)}"></td>
+                            <td class="fw-semibold" th:text="${#numbers.formatDecimal(g.ucret, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                            <td>
+                                <span class="cf-badge" th:classappend="${@statusUtil.badgeClass(g.durum)}" th:text="${@statusUtil.label(g.durum)}"></span>
+                            </td>
+                            <td class="text-end">
+                                <a th:href="@{/admin/gonderi/{id}(id=${g.gonderiId})}" class="btn btn-sm btn-cf-navy">Yönet</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

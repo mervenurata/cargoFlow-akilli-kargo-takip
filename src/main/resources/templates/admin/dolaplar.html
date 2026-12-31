@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Akıllı Kargo Dolapları')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Akıllı Kargo Dolabı Yönetimi')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="cf-card p-4 mb-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-warning me-2"></i>İnteraktif Kargo Dolabı Kabini</h6>
+                            <form method="get" th:action="@{/admin/dolaplar}" class="d-flex gap-2">
+                                <select name="dolapId" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    <option th:each="d : ${dolaplar}" th:value="${d.dolapId}" th:selected="${d.dolapId == seciliDolapId}"
+                                            th:text="${d.dolapAdi + ' (' + d.il + ' · ' + d.bosGoz + '/' + d.toplamGoz + ' boş)'}"></option>
+                                </select>
+                            </form>
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 small mb-3">
+                            <span><span class="badge bg-success">&nbsp;</span> Boş</span>
+                            <span><span class="badge bg-danger">&nbsp;</span> Dolu</span>
+                            <span><span class="badge bg-warning text-dark">&nbsp;</span> Rezerve</span>
+                            <span><span class="badge bg-secondary">&nbsp;</span> Bakımda</span>
+                        </div>
+                        <div class="cf-locker-cabinet">
+                            <div class="cf-locker-grid">
+                                <div th:each="gz : ${gozler}"
+                                     class="cf-locker-door"
+                                     th:classappend="'size-' + ${gz.gozBoyutu} + ' status-' + ${gz.durum}"
+                                     th:attr="data-kod=${gz.gozKodu},data-boyut=${gz.gozBoyutu},data-durum=${gz.durum},data-takip=${gz.aktifTakipNo},data-alici=${gz.aliciAd}"
+                                     onclick="cfInspectLockerDoor(this)">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold small" th:text="${gz.gozKodu}"></span>
+                                        <i class="bi" th:classappend="${gz.durum == 'BOS' ? 'bi-unlock' : 'bi-lock-fill'}"></i>
+                                    </div>
+                                    <div class="small opacity-75" th:text="${@statusUtil.label(gz.gozBoyutu)}"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cf-card">
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Dolap Adı</th><th>Şube / Konum</th><th>Doluluk</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+                                <tbody>
+                                <tr th:each="d : ${dolaplar}">
+                                    <td class="fw-bold" th:text="${d.dolapAdi}"></td>
+                                    <td class="small">
+                                        <div th:text="${d.subeAdi}"></div>
+                                        <div class="text-muted" th:text="${d.konumAciklama}"></div>
+                                    </td>
+                                    <td class="small" th:text="${(d.toplamGoz - d.bosGoz) + '/' + d.toplamGoz + ' (%' + d.dolulukYuzdesi + ')'}"></td>
+                                    <td><span class="cf-badge" th:classappend="${d.aktif ? 'cf-badge-success' : 'cf-badge-neutral'}" th:text="${d.aktif ? 'Aktif' : 'Pasif'}"></span></td>
+                                    <td class="text-end">
+                                        <form th:action="@{/admin/dolaplar/{id}/durum(id=${d.dolapId})}" method="post" class="m-0">
+                                            <input type="hidden" name="aktif" th:value="${!d.aktif}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                    th:text="${d.aktif ? 'Pasifleştir' : 'Aktifleştir'}"></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="cf-card p-4 mb-4" id="lockerDetailPanel">
+                        <div class="text-center text-muted small py-3">
+                            <i class="bi bi-hand-index-thumb fs-3 d-block mb-2 text-warning"></i>
+                            Detay incelemek için kabinden bir göz seçin.
+                        </div>
+                    </div>
+
+                    <div class="cf-card">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-plus-circle text-warning me-2"></i>Yeni Kargo Dolabı Ekle</h6></div>
+                        <div class="cf-card-body">
+                            <form th:action="@{/admin/dolaplar}" method="post" data-cf-validate="true">
+                                <div class="mb-2">
+                                    <label class="form-label small">Dolap Adı <span class="req-star">*</span></label>
+                                    <input type="text" name="dolapAdi" class="form-control form-control-sm" required placeholder="Örn: Ankara Optimum AVM Dolabı">
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small">Konum Açıklaması <span class="req-star">*</span></label>
+                                    <input type="text" name="konumAciklama" class="form-control form-control-sm" required placeholder="Örn: Ana Giriş Kat 0 Danışma Yanı">
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small">Bağlı Şube <span class="req-star">*</span></label>
+                                    <select name="subeId" class="form-select form-select-sm" required>
+                                        <option value="">Seçiniz...</option>
+                                        <option th:each="s : ${subeler}" th:value="${s.subeId}" th:text="${s.subeAdi}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small">Bölge <span class="req-star">*</span></label>
+                                    <select name="bolgeId" class="form-select form-select-sm" required>
+                                        <option value="">Seçiniz...</option>
+                                        <option th:each="b : ${bolgeler}" th:value="${b.bolgeId}" th:text="${b.tamAd}"></option>
+                                    </select>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-4">
+                                        <label class="form-label small">Küçük Göz</label>
+                                        <input type="number" name="kucukSayi" value="6" min="0" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small">Orta Göz</label>
+                                        <input type="number" name="ortaSayi" value="4" min="0" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small">Büyük Göz</label>
+                                        <input type="number" name="buyukSayi" value="2" min="0" class="form-control form-control-sm">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-cf-primary w-100">Dolabı Oluştur</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/locker.js}"></script>
+</body>
+</html>

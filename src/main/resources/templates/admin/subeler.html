@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Şube Yönetimi')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Şube Yönetimi')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="cf-card">
+                        <div class="cf-card-header d-flex justify-content-between align-items-center">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-building-add text-warning me-2"></i><span id="branchFormTitle">Yeni Şube Ekle</span></h6>
+                            <button type="button" id="branchCancelEdit" class="btn btn-sm btn-outline-secondary d-none" onclick="resetBranchForm()">İptal</button>
+                        </div>
+                        <div class="cf-card-body">
+                            <form id="branchCrudForm" th:action="@{/admin/subeler}" th:object="${branchForm}" method="post" data-cf-validate="true">
+                                <input type="hidden" th:field="*{subeId}" id="branchSubeId">
+                                <div class="mb-3">
+                                    <label class="form-label">Şube Adı <span class="req-star">*</span></label>
+                                    <input type="text" th:field="*{subeAdi}" id="branchSubeAdi" class="form-control" required placeholder="Örn: Eskişehir Merkez Şube">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Bölge <span class="req-star">*</span></label>
+                                    <select th:field="*{bolgeId}" id="branchBolgeId" class="form-select" required>
+                                        <option value="">Bölge seçiniz...</option>
+                                        <option th:each="b : ${bolgeler}" th:value="${b.bolgeId}" th:text="${b.tamAd}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Telefon Numarası <span class="req-star">*</span></label>
+                                    <input type="tel" th:field="*{telefon}" id="branchTelefon" class="form-control" required data-validate="phone" maxlength="15" placeholder="Örn: 532-123-4567">
+                                    <div class="cf-error-text">Lütfen telefon numaranızı 532-123-4567 formatında giriniz.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Açık Adres <span class="req-star">*</span></label>
+                                    <textarea th:field="*{adres}" id="branchAdres" class="form-control" rows="2" required placeholder="Örn: İstasyon Caddesi No:24 Tepebaşı/Eskişehir"></textarea>
+                                </div>
+                                <div class="mb-3 d-none" id="branchAktifGroup">
+                                    <div class="form-check form-switch">
+                                        <input type="checkbox" th:field="*{aktif}" id="branchAktif" class="form-check-input">
+                                        <label for="branchAktif" class="form-check-label small fw-semibold">Şube Aktif</label>
+                                    </div>
+                                </div>
+                                <button type="submit" id="branchSubmitBtn" class="btn btn-cf-primary w-100">Şubeyi Kaydet</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="cf-card">
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Şube Adı</th><th>İl / İlçe</th><th>Telefon</th><th>Performans</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+                                <tbody>
+                                <tr th:each="s : ${subeler}">
+                                    <td>
+                                        <div class="fw-bold" th:text="${s.subeAdi}"></div>
+                                        <div class="small text-muted" th:text="${s.adres}"></div>
+                                    </td>
+                                    <td class="small" th:text="${s.il + ' / ' + s.ilce}"></td>
+                                    <td class="small" th:text="${s.telefon}"></td>
+                                    <td class="fw-bold text-warning" th:text="${s.performansPuani + ' / 100'}"></td>
+                                    <td><span class="cf-badge" th:classappend="${s.aktif ? 'cf-badge-success' : 'cf-badge-neutral'}" th:text="${s.aktif ? 'Aktif' : 'Pasif'}"></span></td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-primary me-1" title="Düzenle"
+                                                th:attr="data-id=${s.subeId},data-adi=${s.subeAdi},data-bolge=${s.bolgeId},data-telefon=${s.telefon},data-adres=${s.adres},data-aktif=${s.aktif}"
+                                                onclick="editBranch(this)">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <form th:action="@{/admin/subeler/{id}/sil(id=${s.subeId})}" method="post" class="d-inline"
+                                              onsubmit="return confirm('Bu şubeyi silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+function editBranch(btn) {
+    document.getElementById('branchSubeId').value = btn.dataset.id || '';
+    document.getElementById('branchSubeAdi').value = btn.dataset.adi || '';
+    document.getElementById('branchBolgeId').value = btn.dataset.bolge || '';
+    document.getElementById('branchTelefon').value = btn.dataset.telefon || '';
+    document.getElementById('branchAdres').value = btn.dataset.adres || '';
+    document.getElementById('branchAktif').checked = btn.dataset.aktif === 'true';
+    document.getElementById('branchAktifGroup').classList.remove('d-none');
+    document.getElementById('branchFormTitle').textContent = 'Şube Bilgilerini Güncelle';
+    document.getElementById('branchSubmitBtn').textContent = 'Değişiklikleri Kaydet';
+    document.getElementById('branchCancelEdit').classList.remove('d-none');
+    document.getElementById('branchCrudForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function resetBranchForm() {
+    document.getElementById('branchCrudForm').reset();
+    document.getElementById('branchSubeId').value = '';
+    document.getElementById('branchAktif').checked = true;
+    document.getElementById('branchAktifGroup').classList.add('d-none');
+    document.getElementById('branchFormTitle').textContent = 'Yeni Şube Ekle';
+    document.getElementById('branchSubmitBtn').textContent = 'Şubeyi Kaydet';
+    document.getElementById('branchCancelEdit').classList.add('d-none');
+}
+</script>
+</body>
+</html>

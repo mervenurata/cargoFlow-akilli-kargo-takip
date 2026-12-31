@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bilgilendirme')}"></head>
+<body class="d-flex align-items-center justify-content-center p-4" style="min-height:100vh;">
+<div class="cf-card p-5 text-center" style="max-width:480px;">
+    <div class="cf-kpi-icon danger mx-auto mb-3" style="width:68px;height:68px;font-size:2rem;">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+    </div>
+    <h4 class="fw-bold mb-2" th:text="${hataBaslik ?: 'İşlem Tamamlanamadı'}">İşlem Tamamlanamadı</h4>
+    <p class="text-muted mb-4" th:text="${hataMesaj ?: 'İsteğiniz şu anda gerçekleştirilemedi. Lütfen tekrar deneyiniz.'}"></p>
+    <div class="d-flex gap-2 justify-content-center">
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">Geri Dön</a>
+        <a th:href="@{/}" class="btn btn-cf-primary">Ana Sayfa</a>
+    </div>
+</div>
+</body>
+</html>

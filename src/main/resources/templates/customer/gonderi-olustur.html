@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yeni Gönderi Oluştur')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: customerSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Yeni Gönderi Oluştur')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-xl-8">
+                    <!-- 5 Adımlı Sihirbaz Çubuğu -->
+                    <div class="cf-wizard-progress">
+                        <div class="cf-wizard-pill active" data-step="1" onclick="cfGoStep(1)">1. Gönderici &amp; Alıcı</div>
+                        <div class="cf-wizard-pill" data-step="2" onclick="cfGoStep(2)">2. Paket Bilgileri</div>
+                        <div class="cf-wizard-pill" data-step="3" onclick="cfGoStep(3)">3. Teslimat Noktası</div>
+                        <div class="cf-wizard-pill" data-step="4" onclick="cfGoStep(4)">4. İndirim Kuponu</div>
+                        <div class="cf-wizard-pill" data-step="5" onclick="cfGoStep(5)">5. Ücret &amp; Onay</div>
+                    </div>
+
+                    <div th:if="${hataMesaj != null}" class="alert alert-danger rounded-3 small mb-3">
+                        <i class="bi bi-exclamation-octagon-fill me-2"></i><span th:text="${hataMesaj}"></span>
+                    </div>
+
+                    <form id="shipmentWizardForm" th:action="@{/musteri/gonderi-olustur}" th:object="${shipmentRequest}"
+                          method="post" data-cf-validate="true">
+
+                        <!-- ADIM 1: GÖNDERİCİ VE ALICI BİLGİLERİ -->
+                        <div class="cf-card cf-wizard-step" data-step="1">
+                            <div class="cf-card-header">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-person-lines-fill text-warning me-2"></i>1. Gönderici ve Alıcı Bilgileri</h6>
+                            </div>
+                            <div class="cf-card-body">
+                                <div class="p-3 rounded-3 bg-light mb-4 small">
+                                    <div class="fw-bold mb-1">Gönderici Bilgileriniz</div>
+                                    <div class="text-muted">
+                                        <span th:text="${user.adSoyad}"></span> ·
+                                        <span th:text="${user.telefon}"></span> ·
+                                        <span th:text="${user.email}"></span>
+                                    </div>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="aliciAd" class="form-label">Alıcı Adı ve Soyadı <span class="req-star">*</span></label>
+                                        <input type="text" id="aliciAd" th:field="*{aliciAd}" class="form-control" required
+                                               data-validate="nodigits" placeholder="Örn: Ahmet Yılmaz">
+                                        <div class="cf-error-text">Alıcı adı ve soyadı rakam içeremez.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="aliciTelefon" class="form-label">Telefon Numarası <span class="req-star">*</span></label>
+                                        <input type="tel" id="aliciTelefon" th:field="*{aliciTelefon}" class="form-control" required
+                                               data-validate="phone" maxlength="15" placeholder="Örn: 532-123-4567">
+                                        <div class="cf-error-text">Lütfen telefon numaranızı 532-123-4567 formatında giriniz.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="aliciEmail" class="form-label">E-posta Adresi <span class="opt-tag">(İsteğe bağlı)</span></label>
+                                        <input type="email" id="aliciEmail" th:field="*{aliciEmail}" class="form-control"
+                                               data-validate="email" placeholder="Örn: ahmet@example.com">
+                                        <div class="cf-error-text">Lütfen geçerli bir e-posta adresi giriniz.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="teslimatNotu" class="form-label">Teslimat Notu <span class="opt-tag">(İsteğe bağlı)</span></label>
+                                        <input type="text" id="teslimatNotu" th:field="*{teslimatNotu}" class="form-control"
+                                               placeholder="Örn: Evde kimse yoksa arayınız.">
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end mt-4">
+                                    <button type="button" class="btn btn-cf-primary" onclick="cfGoStep(2)">
+                                        Sonraki Adım <i class="bi bi-arrow-right ms-1"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ADIM 2: PAKET BİLGİLERİ VE DİNAMİK KUTU ÖNİZLEMESİ -->
+                        <div class="cf-card cf-wizard-step" data-step="2" style="display:none;">
+                            <div class="cf-card-header">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-box-seam-fill text-warning me-2"></i>2. Paket Ölçüleri ve İçeriği</h6>
+                                <span id="liveDesiPreview" class="cf-badge cf-badge-orange">8.00 Desi / 2.5 kg</span>
+                            </div>
+                            <div class="cf-card-body">
+                                <div class="row g-4 align-items-center">
+                                    <div class="col-md-7">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label for="enCm" class="form-label">Paket Eni (cm) <span class="req-star">*</span></label>
+                                                <input type="number" step="0.1" min="0.1" id="enCm" th:field="*{enCm}" class="form-control" required
+                                                       data-validate="positive" placeholder="Örn: 30 cm">
+                                                <div class="cf-error-text">Paket eni sıfırdan büyük olmalıdır.</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="boyCm" class="form-label">Paket Boyu (cm) <span class="req-star">*</span></label>
+                                                <input type="number" step="0.1" min="0.1" id="boyCm" th:field="*{boyCm}" class="form-control" required
+                                                       data-validate="positive" placeholder="Örn: 40 cm">
+                                                <div class="cf-error-text">Paket boyu sıfırdan büyük olmalıdır.</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="yukseklikCm" class="form-label">Paket Yüksekliği (cm) <span class="req-star">*</span></label>
+                                                <input type="number" step="0.1" min="0.1" id="yukseklikCm" th:field="*{yukseklikCm}" class="form-control" required
+                                                       data-validate="positive" placeholder="Örn: 20 cm">
+                                                <div class="cf-error-text">Paket yüksekliği sıfırdan büyük olmalıdır.</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="gercekAgirlikKg" class="form-label">Paket Ağırlığı (kg) <span class="req-star">*</span></label>
+                                                <input type="number" step="0.1" min="0.1" id="gercekAgirlikKg" th:field="*{gercekAgirlikKg}" class="form-control" required
+                                                       data-validate="positive" placeholder="Örn: 2,5 kg">
+                                                <div class="cf-error-text">Paket ağırlığı sıfırdan büyük olmalıdır.</div>
+                                            </div>
+                                            <div class="col-12">
+                                                <label for="icerikAciklama" class="form-label">Paket İçeriği <span class="req-star">*</span></label>
+                                                <input type="text" id="icerikAciklama" th:field="*{icerikAciklama}" class="form-control" required
+                                                       placeholder="Örn: Kitap, tekstil ürünü">
+                                                <div class="cf-error-text">Paket içeriği açıklaması zorunludur.</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-5 text-center">
+                                        <div class="p-3 rounded-4 bg-light border">
+                                            <div class="small fw-semibold text-muted mb-2">Canlı Kargo Kutusu Önizlemesi</div>
+                                            <svg viewBox="0 0 300 220" class="w-100" style="max-height:200px;">
+                                                <polygon id="svgBoxTop" points="80,80 120,58 210,58 170,80" fill="#FBC7A4" stroke="#DF7636" stroke-width="2"/>
+                                                <polygon id="svgBoxSide" points="170,80 210,58 210,148 170,170" fill="#DF7636" stroke="#C96528" stroke-width="2"/>
+                                                <polygon id="svgBoxFront" points="80,80 170,80 170,170 80,170" fill="#F08A4B" stroke="#C96528" stroke-width="2"/>
+                                                <text id="svgLblEn" x="125" y="192" text-anchor="middle" font-size="12" font-weight="700" fill="#3B5950">En: 30 cm</text>
+                                                <text id="svgLblYuk" x="62" y="130" text-anchor="end" font-size="12" font-weight="700" fill="#3B5950">20 cm</text>
+                                                <text id="svgLblBoy" x="224" y="68" text-anchor="start" font-size="12" font-weight="700" fill="#3B5950">Boy: 40 cm</text>
+                                            </svg>
+                                            <div class="small text-muted">Ölçüleri değiştirdikçe kutu boyutu ve desi otomatik güncellenir.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="cfGoStep(1)"><i class="bi bi-arrow-left me-1"></i>Geri</button>
+                                    <button type="button" class="btn btn-cf-primary" onclick="cfGoStep(3)">Sonraki Adım <i class="bi bi-arrow-right ms-1"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ADIM 3: TESLİMAT NOKTASI VE AKIŞ FİLTRELEME -->
+                        <div class="cf-card cf-wizard-step" data-step="3" style="display:none;">
+                            <div class="cf-card-header">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-warning me-2"></i>3. Rota ve Teslimat Noktası Seçimi</h6>
+                                <span id="varisIlBadge" class="cf-badge cf-badge-info">Varış şubesine göre akıllı filtreleme</span>
+                            </div>
+                            <div class="cf-card-body">
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="cikisSubeId" class="form-label">Çıkış Şubesi <span class="req-star">*</span></label>
+                                        <select id="cikisSubeId" th:field="*{cikisSubeId}" class="form-select" required>
+                                            <option value="">Çıkış şubesi seçiniz...</option>
+                                            <option th:each="s : ${subeler}" th:value="${s.subeId}"
+                                                    th:text="${s.subeAdi + ' (' + s.il + '/' + s.ilce + ')'}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="varisSubeId" class="form-label">Varış Şubesi <span class="req-star">*</span></label>
+                                        <select id="varisSubeId" th:field="*{varisSubeId}" class="form-select" required>
+                                            <option value="">Varış şubesi seçiniz...</option>
+                                            <option th:each="s : ${subeler}" th:value="${s.subeId}"
+                                                    th:text="${s.subeAdi + ' (' + s.il + '/' + s.ilce + ')'}"></option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <label class="form-label d-block">Teslimat Tipi <span class="req-star">*</span></label>
+                                <div class="row g-2 mb-4">
+                                    <div class="col-md-4">
+                                        <label class="w-100 p-3 rounded-3 border d-flex align-items-center gap-2" style="cursor:pointer;">
+                                            <input type="radio" th:field="*{teslimTipi}" value="ADRES" checked>
+                                            <div><div class="fw-bold small">Adrese Teslim</div><div class="text-muted" style="font-size:0.75rem;">Kapıya kadar kurye</div></div>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="w-100 p-3 rounded-3 border d-flex align-items-center gap-2" style="cursor:pointer;">
+                                            <input type="radio" th:field="*{teslimTipi}" value="DOLAP">
+                                            <div><div class="fw-bold small">Akıllı Kargo Dolabı</div><div class="text-muted" style="font-size:0.75rem;">7/24 tek kullanımlık PIN</div></div>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="w-100 p-3 rounded-3 border d-flex align-items-center gap-2" style="cursor:pointer;">
+                                            <input type="radio" th:field="*{teslimTipi}" value="SUBE">
+                                            <div><div class="fw-bold small">Şubeden Teslim</div><div class="text-muted" style="font-size:0.75rem;">Varış şubesinden alım</div></div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Adrese Teslimat Bölümü -->
+                                <div id="adresSection" class="p-3 rounded-3 bg-light border mb-3">
+                                    <div class="mb-3">
+                                        <label for="aliciAdresId" class="form-label">Kayıtlı Adreslerimden Seç (Varış İline Uyumlu) <span class="opt-tag">(İsteğe bağlı)</span></label>
+                                        <select id="aliciAdresId" th:field="*{aliciAdresId}" class="form-select">
+                                            <option value="">Yeni Alıcı Adresi Giriniz...</option>
+                                            <option th:each="a : ${adresler}" th:value="${a.adresId}"
+                                                    th:text="${a.baslik + ' — ' + a.tamAdres}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="small fw-semibold text-muted mb-2">veya Yeni Alıcı Adresi Giriniz:</div>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="yeniAdresBolgeId" class="form-label">İl / İlçe / Bölge</label>
+                                            <select id="yeniAdresBolgeId" th:field="*{yeniAdresBolgeId}" class="form-select">
+                                                <option value="">Önce varış şubesini seçiniz...</option>
+                                                <option th:each="b : ${bolgeler}" th:value="${b.bolgeId}" th:text="${b.tamAd}"></option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="yeniAdresMahalle" class="form-label">Mahalle</label>
+                                            <input type="text" id="yeniAdresMahalle" th:field="*{yeniAdresMahalle}" class="form-control"
+                                                   placeholder="Örn: Bahçelievler Mahallesi">
+                                        </div>
+                                        <div class="col-md-8">
+                                            <label for="yeniAdresAcik" class="form-label">Açık Adres</label>
+                                            <input type="text" id="yeniAdresAcik" th:field="*{yeniAdresAcik}" class="form-control"
+                                                   placeholder="Örn: 7. Cadde, No: 15, Daire: 4">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="yeniAdresPostaKodu" class="form-label">Posta Kodu</label>
+                                            <input type="text" id="yeniAdresPostaKodu" th:field="*{yeniAdresPostaKodu}" class="form-control"
+                                                   data-validate="postal" maxlength="5" placeholder="Örn: 06490">
+                                            <div class="cf-error-text">Posta kodu 5 rakamdan oluşmalıdır (Örn: 06490).</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Akıllı Kargo Dolabı Bölümü -->
+                                <div id="dolapSection" class="p-3 rounded-3 bg-light border mb-3" style="display:none;">
+                                    <label for="dolapId" class="form-label">Varış Bölgesindeki Uygun Kargo Dolabı <span class="req-star">*</span></label>
+                                    <select id="dolapId" th:field="*{dolapId}" class="form-select">
+                                        <option value="">Önce varış şubesini seçiniz...</option>
+                                    </select>
+                                    <div id="dolapFitWarning" class="alert alert-warning small mt-2 mb-0" style="display:none;"></div>
+                                    <div class="small text-muted mt-2">
+                                        <i class="bi bi-info-circle me-1"></i>Yalnızca seçtiğiniz varış şubesinin hizmet bölgesindeki ve paket ölçülerinize uygun boş gözü bulunan dolaplar listelenir.
+                                    </div>
+                                </div>
+
+                                <div id="subeTeslimNote" class="alert alert-info small mb-3" style="display:none;">
+                                    <i class="bi bi-building me-2"></i>Gönderiniz seçilen varış şubesinden alıcı kimliği ile teslim alınacaktır.
+                                </div>
+
+                                <!-- Teslimat Önceliği -->
+                                <div class="mt-3">
+                                    <label class="form-label d-block">Teslimat Hızı <span class="req-star">*</span></label>
+                                    <div class="d-flex gap-3">
+                                        <label class="border rounded-3 px-3 py-2 d-flex align-items-center gap-2" style="cursor:pointer;">
+                                            <input type="radio" id="oncelikStandart" th:field="*{oncelik}" value="STANDART" checked>
+                                            <span class="small fw-semibold">Standart Teslimat</span>
+                                        </label>
+                                        <label class="border rounded-3 px-3 py-2 d-flex align-items-center gap-2" style="cursor:pointer;">
+                                            <input type="radio" id="oncelikHizli" th:field="*{oncelik}" value="HIZLI">
+                                            <span class="small fw-semibold">Hızlı (Ekspres) Teslimat</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="cfGoStep(2)"><i class="bi bi-arrow-left me-1"></i>Geri</button>
+                                    <button type="button" class="btn btn-cf-primary" onclick="cfGoStep(4)">Sonraki Adım <i class="bi bi-arrow-right ms-1"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ADIM 4: OTOMATİK KULLANILABİLİR KUPONLAR -->
+                        <div class="cf-card cf-wizard-step" data-step="4" style="display:none;">
+                            <div class="cf-card-header">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-ticket-perforated-fill text-warning me-2"></i>4. İndirim Kuponu</h6>
+                            </div>
+                            <div class="cf-card-body">
+                                <!-- Kupon Girişi + Otomatik Kullanılabilir Kuponlarınız -->
+                                <div class="mb-3">
+                                    <label for="kuponKodu" class="form-label">Kupon Kodu <span class="opt-tag">(İsteğe bağlı)</span></label>
+                                    <div class="input-group">
+                                        <input type="text" id="kuponKodu" th:field="*{kuponKodu}" class="form-control"
+                                               placeholder="Örn: KARGO15">
+                                        <button type="button" id="btnApplyCoupon" class="btn btn-cf-navy">Uygula</button>
+                                    </div>
+                                    <div id="couponPreviewFeedback" style="display:none;"></div>
+                                </div>
+
+                                <div class="mt-4">
+                                    <h6 class="fw-bold small text-uppercase text-muted mb-3">
+                                        <i class="bi bi-ticket-perforated-fill text-warning me-1"></i>Kullanılabilir Kuponlarınız
+                                    </h6>
+                                    <div th:if="${kuponlar.isEmpty()}" class="alert alert-light border small text-muted">
+                                        Şu anda kullanılabilir kuponunuz bulunmamaktadır.
+                                    </div>
+                                    <div class="d-flex flex-column gap-2" th:if="${!kuponlar.isEmpty()}">
+                                        <div th:each="k : ${kuponlar}" class="cf-coupon-card">
+                                            <div>
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+                                                    <span class="badge bg-dark font-monospace" th:text="${k.kod}">KARGO15</span>
+                                                    <span class="cf-badge cf-badge-orange"
+                                                          th:text="'%' + ${#numbers.formatDecimal(k.indirimOrani, 1, 0)} + ' İndirim'"></span>
+                                                    <span class="small fw-bold text-success cf-coupon-discount-amount"
+                                                          th:attr="data-oran=${k.indirimOrani}"></span>
+                                                </div>
+                                                <div class="small fw-medium" th:text="${k.olusturmaNedeni}"></div>
+                                                <div class="text-muted" style="font-size:0.76rem;">
+                                                    Son Kullanım: <span th:text="${#temporals.format(k.sonKullanma, 'dd.MM.yyyy')}"></span>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-cf-primary cf-use-coupon-btn text-nowrap"
+                                                    th:attr="data-code=${k.kod}">Kuponu Kullan</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="cfGoStep(3)"><i class="bi bi-arrow-left me-1"></i>Geri</button>
+                                    <button type="button" class="btn btn-cf-primary" onclick="cfGoStep(5)">Özeti Gör <i class="bi bi-arrow-right ms-1"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ADIM 5: ÜCRET ÖZETİ VE ONAY -->
+                        <div class="cf-card cf-wizard-step" data-step="5" style="display:none;">
+                            <div class="cf-card-header">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-check2-circle text-success me-2"></i>5. Gönderi Onayı</h6>
+                            </div>
+                            <div class="cf-card-body">
+                                <div class="alert alert-info small rounded-3">
+                                    <i class="bi bi-info-circle-fill me-2"></i>
+                                    Onayladığınızda takip numaranız, faturanız ve uygunsa en uygun kurye ataması otomatik olarak oluşturulacaktır.
+                                    Seçtiğiniz indirim kuponu yalnızca gönderi başarıyla tamamlandığında kullanılmış sayılır.
+                                </div>
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="cfGoStep(4)"><i class="bi bi-arrow-left me-1"></i>Geri</button>
+                                    <button type="submit" class="btn btn-cf-primary btn-lg px-4">
+                                        <i class="bi bi-send-check-fill me-2"></i>Gönderiyi Oluştur ve Onayla
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- SAĞ SÜTUN: Canlı Ücret Özeti Kartı -->
+                <div class="col-xl-4">
+                    <div class="cf-card sticky-top" style="top:88px;">
+                        <div class="cf-card-header text-white" style="background:var(--cf-navy);border-radius:14px 14px 0 0;">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-receipt-cutoff text-warning me-2"></i>Canlı Ücret Özeti</h6>
+                        </div>
+                        <div class="cf-card-body small">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Hesaplanan Desi</span>
+                                <span class="fw-bold" id="sumDesi">-</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Ücretlendirme Bazı</span>
+                                <span class="fw-semibold" id="sumBazAgirlik">-</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Rota Mesafesi</span>
+                                <span class="fw-semibold" id="sumMesafe">-</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Tahmini Teslim</span>
+                                <span class="fw-semibold" id="sumTahmini">-</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Taşıma Tutarı</span>
+                                <span class="fw-semibold" id="sumAraTutar">0,00 TL</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom text-success">
+                                <span>Kupon İndirimi</span>
+                                <span class="fw-bold" id="sumIndirim">-0,00 TL</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center pt-3">
+                                <span class="fw-bold fs-6">Toplam Tutar</span>
+                                <span class="fw-bold fs-4 text-warning" id="sumToplam">0,00 TL</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/wizard.js}"></script>
+</body>
+</html>

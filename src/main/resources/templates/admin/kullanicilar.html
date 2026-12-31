@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kullanıcı Yönetimi')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Kullanıcı Yönetimi')}"></header>
+        <main class="cf-content">
+            <div class="cf-card mb-3 p-3 d-flex gap-2">
+                <a th:href="@{/admin/kullanicilar}" class="btn btn-sm" th:classappend="${seciliRol == null or seciliRol == ''} ? 'btn-cf-navy' : 'btn-outline-secondary'">Tümü</a>
+                <a th:href="@{/admin/kullanicilar(rol='MUSTERI')}" class="btn btn-sm" th:classappend="${seciliRol == 'MUSTERI'} ? 'btn-cf-navy' : 'btn-outline-secondary'">Müşteriler</a>
+                <a th:href="@{/admin/kullanicilar(rol='KURYE')}" class="btn btn-sm" th:classappend="${seciliRol == 'KURYE'} ? 'btn-cf-navy' : 'btn-outline-secondary'">Kuryeler</a>
+                <a th:href="@{/admin/kullanicilar(rol='ADMIN')}" class="btn btn-sm" th:classappend="${seciliRol == 'ADMIN'} ? 'btn-cf-navy' : 'btn-outline-secondary'">Yöneticiler</a>
+            </div>
+            <div class="cf-card">
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Kayıt Tarihi</th><th>Rol &amp; Durum Güncelle</th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${kullanicilar}">
+                            <td class="fw-bold" th:text="${u.adSoyad}"></td>
+                            <td class="small" th:text="${u.email}"></td>
+                            <td class="small" th:text="${u.telefon}"></td>
+                            <td class="small" th:text="${#temporals.format(u.olusturmaTarihi, 'dd.MM.yyyy')}"></td>
+                            <td>
+                                <form th:action="@{/admin/kullanicilar/{id}(id=${u.kullaniciId})}" method="post" class="d-flex align-items-center gap-2">
+                                    <select name="rol" class="form-select form-select-sm" style="max-width:130px;">
+                                        <option value="MUSTERI" th:selected="${u.rol == 'MUSTERI'}">Müşteri</option>
+                                        <option value="KURYE" th:selected="${u.rol == 'KURYE'}">Kurye</option>
+                                        <option value="ADMIN" th:selected="${u.rol == 'ADMIN'}">Yönetici</option>
+                                    </select>
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" name="aktif" value="true" th:checked="${u.aktif}">
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Kaydet</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

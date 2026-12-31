@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kurye Operasyon Paneli')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: courierSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Kurye Operasyon Paneli')}"></header>
+        <main class="cf-content">
+            <!-- Kurye Özet & Kapasite Kartı -->
+            <div class="cf-card p-4 mb-4">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-5">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div class="cf-kpi-icon orange" style="width:58px;height:58px;"><i class="bi bi-bicycle fs-3"></i></div>
+                            <div>
+                                <h5 class="fw-bold mb-0" th:text="${kurye.kuryeAdSoyad}">Kurye</h5>
+                                <div class="small text-muted" th:text="${kurye.subeAdi + ' · ' + kurye.bolgeAdi}"></div>
+                                <div class="small mt-1">
+                                    <span class="cf-badge cf-badge-success" th:if="${kurye.aktif}">Aktif Görevde</span>
+                                    <span class="cf-badge cf-badge-navy ms-1" th:text="'Araç: ' + ${kurye.aracPlaka} + ' (' + ${kurye.aracTipi} + ')'"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>Günlük Teslimat Kapasitesi</span>
+                            <span th:text="${kurye.mevcutYuk + ' / ' + kurye.gunlukKapasite + ' (Kalan: ' + kurye.kalanKapasite + ')'}"></span>
+                        </div>
+                        <div class="progress" style="height:12px;border-radius:999px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                 th:classappend="${kurye.dolulukYuzdesi >= 85 ? 'bg-danger' : (kurye.dolulukYuzdesi >= 60 ? 'bg-warning' : 'bg-success')}"
+                                 th:style="'width:' + ${kurye.dolulukYuzdesi} + '%'"></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 text-lg-end">
+                        <div class="small text-muted">Performans &amp; Müşteri Puanı</div>
+                        <div class="fw-bold fs-4 text-warning">
+                            <span th:text="${kurye.performansPuani}"></span><span class="fs-6 text-muted"> / 100</span>
+                        </div>
+                        <div class="small text-muted">
+                            <i class="bi bi-star-fill text-warning me-1"></i>
+                            <strong th:text="${kurye.ortalamaMusteriPuani}">0</strong>/5 ·
+                            <span th:text="${kurye.tamamlananTeslimat + ' teslimat'}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aktif Atanan Gönderiler -->
+            <div class="cf-card">
+                <div class="cf-card-header">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-box-seam-fill text-warning me-2"></i>Size Atanan Aktif Gönderiler (<span th:text="${aktifGonderiler.size()}">0</span>)</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead>
+                        <tr>
+                            <th>Takip No</th>
+                            <th>Alıcı &amp; Adres</th>
+                            <th>Teslimat</th>
+                            <th>Tahmini Teslim</th>
+                            <th>Durum</th>
+                            <th class="text-end">Hızlı İşlem</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="g : ${aktifGonderiler}">
+                            <td>
+                                <div class="fw-bold" th:text="${g.takipNo}"></div>
+                                <div class="small text-muted" th:text="${g.desi + ' Desi · ' + g.gercekAgirlikKg + ' kg'}"></div>
+                            </td>
+                            <td>
+                                <div class="fw-medium" th:text="${g.aliciAd + ' (' + g.aliciTelefon + ')'}"></div>
+                                <div class="small text-muted" th:text="${g.aliciTamAdres ?: (g.dolapAdi ?: g.varisSubeAdi)}"></div>
+                            </td>
+                            <td class="small" th:text="${@statusUtil.label(g.teslimTipi)}"></td>
+                            <td class="small">
+                                <span th:text="${#temporals.format(g.tahminiTeslimTarihi, 'dd.MM.yyyy HH:mm')}"></span>
+                                <span th:if="${g.gecikmisMi}" class="cf-badge cf-badge-danger d-block mt-1">Gecikti!</span>
+                            </td>
+                            <td>
+                                <span class="cf-badge" th:classappend="${@statusUtil.badgeClass(g.durum)}"
+                                      th:text="${@statusUtil.label(g.durum)}"></span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button th:if="${g.durum == 'YOLDA'}" type="button" class="btn btn-sm btn-cf-primary me-1"
+                                        th:attr="onclick=|cfTriggerDispatch(${g.gonderiId}, '${g.cikisSubeAdi}', '${g.varisSubeAdi}', '${g.takipNo}')|">
+                                    <i class="bi bi-bicycle me-1"></i>Dağıtıma Çıkar
+                                </button>
+                                <a th:href="@{/kurye/gonderi/{id}(id=${g.gonderiId})}" class="btn btn-sm btn-cf-navy">
+                                    Yönet
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${aktifGonderiler.isEmpty()}">
+                            <td colspan="6" class="text-center py-5 text-muted">Şu anda size atanmış aktif bir teslimat bulunmamaktadır.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: dispatchModal}"></div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/dispatch-anim.js}"></script>
+</body>
+</html>

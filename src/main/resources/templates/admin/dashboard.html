@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yönetim Kontrol Paneli')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Yönetim Kontrol Paneli')}"></header>
+        <main class="cf-content">
+            <!-- 8 Animasyonlu KPI Kartı -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon navy"><i class="bi bi-box-seam-fill"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Toplam Gönderi</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.toplamGonderi}" th:text="${ozet.toplamGonderi}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon warning"><i class="bi bi-truck"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Yoldaki Gönderiler</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.yoldakiGonderi}" th:text="${ozet.yoldakiGonderi}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon orange"><i class="bi bi-bicycle"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Dağıtımdaki Gönderiler</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.dagitimdakiGonderi}" th:text="${ozet.dagitimdakiGonderi}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon success"><i class="bi bi-check-circle-fill"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Teslim Edilen</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.teslimEdilenGonderi}" th:text="${ozet.teslimEdilenGonderi}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon navy"><i class="bi bi-box2-fill"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Hazırlanan / Şubede</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.hazirlananGonderi}" th:text="${ozet.hazirlananGonderi}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon info"><i class="bi bi-person-badge-fill"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Aktif Kurye</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.aktifKurye}" th:text="${ozet.aktifKurye}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon success"><i class="bi bi-currency-exchange"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Toplam Gelir</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.toplamGelir},data-count-decimal='true',data-count-suffix=' TL'"
+                                 th:text="${#numbers.formatDecimal(ozet.toplamGelir, 1, 'POINT', 2, 'COMMA') + ' TL'}">0 TL</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="cf-kpi-card">
+                        <div class="cf-kpi-icon orange"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+                        <div>
+                            <div class="cf-kpi-label">Dolap Doluluk Oranı</div>
+                            <div class="cf-kpi-value" th:attr="data-count-target=${ozet.dolapDolulukOrani},data-count-decimal='true',data-count-suffix='%'"
+                                 th:text="${ozet.dolapDolulukOrani + '%'}">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Canlı Chart.js Grafiği -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                    <div class="cf-card h-100">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow text-warning me-2"></i>Aylık Gönderi &amp; Gelir Trendi</h6></div>
+                        <div class="cf-card-body"><canvas id="chartMonthlyTrend" height="110"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="cf-card h-100">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Gönderi Durum Dağılımı</h6></div>
+                        <div class="cf-card-body"><canvas id="chartStatusDist" height="200"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="cf-card h-100">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-building text-warning me-2"></i>Şube Bazlı Gelir (TL)</h6></div>
+                        <div class="cf-card-body"><canvas id="chartBranchRev" height="160"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="cf-card h-100">
+                        <div class="cf-card-header"><h6 class="fw-bold mb-0"><i class="bi bi-award-fill text-warning me-2"></i>Kurye Performans Puanları</h6></div>
+                        <div class="cf-card-body"><canvas id="chartCourierPerf" height="160"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Son Gönderiler Tablosu -->
+            <div class="cf-card">
+                <div class="cf-card-header">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-list-ul text-warning me-2"></i>Son Gönderiler</h6>
+                    <a th:href="@{/admin/gonderiler}" class="btn btn-sm btn-outline-secondary">Tüm Gönderiler</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Takip No</th><th>Gönderen → Alıcı</th><th>Rota</th><th>Kurye</th><th>Ücret</th><th>Durum</th><th class="text-end">Detay</th></tr></thead>
+                        <tbody>
+                        <tr th:each="g : ${sonGonderiler}">
+                            <td class="fw-bold" th:text="${g.takipNo}"></td>
+                            <td class="small" th:text="${g.gonderenAdSoyad + ' → ' + g.aliciAd}"></td>
+                            <td class="small" th:text="${g.cikisIl + ' → ' + g.varisIl}"></td>
+                            <td class="small" th:text="${g.kuryeAdSoyad}"></td>
+                            <td class="fw-semibold" th:text="${#numbers.formatDecimal(g.ucret, 1, 'POINT', 2, 'COMMA') + ' TL'}"></td>
+                            <td><span class="cf-badge" th:classappend="${@statusUtil.badgeClass(g.durum)}" th:text="${@statusUtil.label(g.durum)}"></span></td>
+                            <td class="text-end"><a th:href="@{/admin/gonderi/{id}(id=${g.gonderiId})}" class="btn btn-sm btn-outline-primary">Yönet</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/vendor/chartjs/chart.umd.min.js}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const resp = await fetch('/api/admin/grafikler');
+        const data = await resp.json();
+
+        // 1. Aylık Trend
+        new Chart(document.getElementById('chartMonthlyTrend'), {
+            type: 'line',
+            data: {
+                labels: (data.aylikTrend || []).map(r => r.ay),
+                datasets: [
+                    {
+                        label: 'Gönderi Sayısı',
+                        data: (data.aylikTrend || []).map(r => r.toplam_gonderi),
+                        borderColor: '#F08A4B',
+                        backgroundColor: 'rgba(240,138,75,0.16)',
+                        fill: true, tension: 0.35, yAxisID: 'y'
+                    },
+                    {
+                        label: 'Teslim Edilen',
+                        data: (data.aylikTrend || []).map(r => r.teslim_edilen),
+                        borderColor: '#2F9E72',
+                        backgroundColor: 'rgba(47,158,114,0.10)',
+                        fill: false, tension: 0.35, yAxisID: 'y'
+                    }
+                ]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // 2. Durum Dağılımı
+        const statusLabels = {
+            HAZIRLANDI: 'Hazırlandı', SUBEDE: 'Şubede', YOLDA: 'Yolda',
+            DAGITIMDA: 'Dağıtımda', TESLIM_EDILDI: 'Teslim Edildi',
+            IPTAL: 'İptal', HASARLI: 'Hasarlı', IADE: 'İade'
+        };
+        new Chart(document.getElementById('chartStatusDist'), {
+            type: 'doughnut',
+            data: {
+                labels: (data.durumDagilimi || []).map(r => statusLabels[r.durum] || r.durum),
+                datasets: [{
+                    data: (data.durumDagilimi || []).map(r => r.adet),
+                    backgroundColor: ['#2F9E72','#F08A4B','#3E8E9E','#3B5950','#E59A38','#DC625A','#8A9D96','#B5927B']
+                }]
+            },
+            options: { responsive: true, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // 3. Şube Bazlı Gelir
+        new Chart(document.getElementById('chartBranchRev'), {
+            type: 'bar',
+            data: {
+                labels: (data.subeGelir || []).map(r => r.sube_adi.replace(' Şube', '')),
+                datasets: [{
+                    label: 'Gelir (TL)',
+                    data: (data.subeGelir || []).map(r => Number(r.toplam_gelir)),
+                    backgroundColor: '#3B5950',
+                    borderRadius: 8
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        // 4. Kurye Performans
+        const topCouriers = (data.kuryePerformans || []).slice(0, 6);
+        new Chart(document.getElementById('chartCourierPerf'), {
+            type: 'bar',
+            data: {
+                labels: topCouriers.map(r => r.kurye_ad_soyad.split(' ')[0]),
+                datasets: [{
+                    label: 'Performans Puanı',
+                    data: topCouriers.map(r => Number(r.performans_puani)),
+                    backgroundColor: '#F08A4B',
+                    borderRadius: 8
+                }]
+            },
+            options: { responsive: true, scales: { y: { min: 70, max: 100 } }, plugins: { legend: { display: false } } }
+        });
+    } catch (e) { console.warn('Grafik verileri yüklenemedi', e); }
+});
+</script>
+</body>
+</html>

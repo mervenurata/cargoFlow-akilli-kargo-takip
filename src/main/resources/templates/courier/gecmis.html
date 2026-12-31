@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Teslimat Geçmişi')}"></head>
+<body>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: courierSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Teslimat Geçmişi')}"></header>
+        <main class="cf-content">
+            <div class="cf-card">
+                <div class="table-responsive">
+                    <table class="cf-table">
+                        <thead><tr><th>Takip No</th><th>Alıcı</th><th>Rota</th><th>Oluşturma</th><th>Teslim</th><th>Durum</th><th class="text-end">Detay</th></tr></thead>
+                        <tbody>
+                        <tr th:each="g : ${gonderiler}">
+                            <td class="fw-bold" th:text="${g.takipNo}"></td>
+                            <td th:text="${g.aliciAd}"></td>
+                            <td class="small" th:text="${g.cikisIl + ' → ' + g.varisIl}"></td>
+                            <td class="small" th:text="${#temporals.format(g.olusturmaTarihi, 'dd.MM.yyyy HH:mm')}"></td>
+                            <td class="small" th:text="${g.teslimTarihi != null ? #temporals.format(g.teslimTarihi, 'dd.MM.yyyy HH:mm') : '-'}"></td>
+                            <td><span class="cf-badge" th:classappend="${@statusUtil.badgeClass(g.durum)}" th:text="${@statusUtil.label(g.durum)}"></span></td>
+                            <td class="text-end"><a th:href="@{/kurye/gonderi/{id}(id=${g.gonderiId})}" class="btn btn-sm btn-outline-primary">İncele</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

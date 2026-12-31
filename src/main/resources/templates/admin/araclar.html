@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Araç Filosu')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: flashMessages}"></div>
+<div class="cf-layout">
+    <aside th:replace="~{fragments/layout :: adminSidebar(${activeMenu})}"></aside>
+    <div class="cf-main">
+        <header th:replace="~{fragments/layout :: topbar('Araç Filosu Yönetimi')}"></header>
+        <main class="cf-content">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="cf-card">
+                        <div class="cf-card-header d-flex justify-content-between align-items-center">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-truck-front-fill text-warning me-2"></i><span id="vehicleFormTitle">Yeni Araç Ekle</span></h6>
+                            <button type="button" id="vehicleCancelEdit" class="btn btn-sm btn-outline-secondary d-none" onclick="resetVehicleForm()">İptal</button>
+                        </div>
+                        <div class="cf-card-body">
+                            <form id="vehicleCrudForm" th:action="@{/admin/araclar}" th:object="${vehicleForm}" method="post" data-cf-validate="true">
+                                <input type="hidden" th:field="*{aracId}" id="vehicleAracId">
+                                <div class="mb-3">
+                                    <label class="form-label">Plaka <span class="req-star">*</span></label>
+                                    <input type="text" th:field="*{plaka}" id="vehiclePlaka" class="form-control" required data-validate="plate" placeholder="Örn: 06 CF 789">
+                                    <div class="cf-error-text">Lütfen geçerli bir Türkiye araç plakası giriniz (Örn: 06 CF 123).</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Araç Tipi <span class="req-star">*</span></label>
+                                    <select th:field="*{tip}" id="vehicleTip" class="form-select" required>
+                                        <option value="MOTOSIKLET">Motosiklet</option>
+                                        <option value="PANELVAN">Panelvan</option>
+                                        <option value="KAMYONET">Kamyonet</option>
+                                        <option value="KAMYON">Kamyon</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Kapasite (Desi) <span class="req-star">*</span></label>
+                                    <input type="number" step="0.1" min="1" th:field="*{kapasiteDesi}" id="vehicleKapasite" class="form-control" required data-validate="positive" placeholder="Örn: 350">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Bağlı Şube <span class="req-star">*</span></label>
+                                    <select th:field="*{subeId}" id="vehicleSubeId" class="form-select" required>
+                                        <option value="">Şube seçiniz...</option>
+                                        <option th:each="s : ${subeler}" th:value="${s.subeId}" th:text="${s.subeAdi}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3 d-none" id="vehicleAktifGroup">
+                                    <div class="form-check form-switch">
+                                        <input type="checkbox" th:field="*{aktif}" id="vehicleAktif" class="form-check-input">
+                                        <label for="vehicleAktif" class="form-check-label small fw-semibold">Araç Aktif</label>
+                                    </div>
+                                </div>
+                                <button type="submit" id="vehicleSubmitBtn" class="btn btn-cf-primary w-100">Aracı Kaydet</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="cf-card">
+                        <div class="table-responsive">
+                            <table class="cf-table">
+                                <thead><tr><th>Plaka</th><th>Tip</th><th>Kapasite</th><th>Bağlı Şube</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+                                <tbody>
+                                <tr th:each="a : ${araclar}">
+                                    <td class="fw-bold font-monospace" th:text="${a.plaka}"></td>
+                                    <td class="small" th:text="${a.tip}"></td>
+                                    <td class="small" th:text="${a.kapasiteDesi + ' Desi'}"></td>
+                                    <td class="small" th:text="${a.subeAdi}"></td>
+                                    <td><span class="cf-badge" th:classappend="${a.aktif ? 'cf-badge-success' : 'cf-badge-neutral'}" th:text="${a.aktif ? 'Aktif' : 'Pasif'}"></span></td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-primary me-1" title="Düzenle"
+                                                th:attr="data-id=${a.aracId},data-plaka=${a.plaka},data-tip=${a.tip},data-kapasite=${a.kapasiteDesi},data-sube=${a.subeId},data-aktif=${a.aktif}"
+                                                onclick="editVehicle(this)">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <form th:action="@{/admin/araclar/{id}/sil(id=${a.aracId})}" method="post" class="d-inline" onsubmit="return confirm('Aracı silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+function editVehicle(btn) {
+    document.getElementById('vehicleAracId').value = btn.dataset.id || '';
+    document.getElementById('vehiclePlaka').value = btn.dataset.plaka || '';
+    document.getElementById('vehicleTip').value = btn.dataset.tip || 'PANELVAN';
+    document.getElementById('vehicleKapasite').value = btn.dataset.kapasite || '';
+    document.getElementById('vehicleSubeId').value = btn.dataset.sube || '';
+    document.getElementById('vehicleAktif').checked = btn.dataset.aktif === 'true';
+    document.getElementById('vehicleAktifGroup').classList.remove('d-none');
+    document.getElementById('vehicleFormTitle').textContent = 'Araç Bilgilerini Güncelle';
+    document.getElementById('vehicleSubmitBtn').textContent = 'Değişiklikleri Kaydet';
+    document.getElementById('vehicleCancelEdit').classList.remove('d-none');
+    document.getElementById('vehicleCrudForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function resetVehicleForm() {
+    document.getElementById('vehicleCrudForm').reset();
+    document.getElementById('vehicleAracId').value = '';
+    document.getElementById('vehicleAktif').checked = true;
+    document.getElementById('vehicleAktifGroup').classList.add('d-none');
+    document.getElementById('vehicleFormTitle').textContent = 'Yeni Araç Ekle';
+    document.getElementById('vehicleSubmitBtn').textContent = 'Aracı Kaydet';
+    document.getElementById('vehicleCancelEdit').classList.add('d-none');
+}
+</script>
+</body>
+</html>
